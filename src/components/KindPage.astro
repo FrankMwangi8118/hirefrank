@@ -1,0 +1,24 @@
+---
+import Base from '../layouts/Base.astro';
+import LogList from './LogList.astro';
+import { getLog } from '../lib/content';
+
+interface Props {
+  kinds: string[];
+  eyebrow: string;
+  title: string;
+  lede: string;
+}
+const { kinds, eyebrow, title, lede } = Astro.props;
+const log = (await getLog()).filter((e) => kinds.includes(e.data.kind));
+---
+<Base title={eyebrow} description={lede}>
+  <header class="page-head">
+    <p class="eyebrow">{eyebrow}</p>
+    <h1>{title}</h1>
+    <p class="lede">{lede}</p>
+  </header>
+  <div style="padding-bottom: 80px">
+    {log.length > 0 ? <LogList entries={log} legend={false} /> : <p style="color: var(--muted)">Nothing here yet.</p>}
+  </div>
+</Base>

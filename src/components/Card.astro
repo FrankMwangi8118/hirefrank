@@ -1,0 +1,32 @@
+---
+import { kinds, areaLabel } from '../config/site';
+
+interface Props {
+  href: string;
+  kind: 'system' | keyof typeof kinds;
+  title: string;
+  text: string;
+  areas: string[];
+  stack?: string[];
+  meta?: string;
+}
+const { href, kind, title, text, areas, stack = [], meta } = Astro.props;
+const label = kind === 'system' ? 'System' : kinds[kind].label;
+const color = kind === 'system' ? 'var(--accent)' : kinds[kind].color;
+---
+<a href={href} class="card">
+  <span class="kind" style={`color: ${color}`}>{label}</span>
+  <span class="card-title">{title}</span>
+  <span class="card-text">{text}</span>
+  <span class="card-foot">
+    {stack.length > 0 && (
+      <span class="chips" aria-label="Stack">
+        {stack.map((s) => <span class="chip stack">{s}</span>)}
+      </span>
+    )}
+    <span class="chips" aria-label="Areas">
+      {areas.map((a) => <span class="chip">{areaLabel(a)}</span>)}
+    </span>
+    {meta && <span class="card-meta">{meta}</span>}
+  </span>
+</a>

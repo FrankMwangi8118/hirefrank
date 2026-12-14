@@ -1,0 +1,47 @@
+---
+import { render } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import LogList from '../../components/LogList.astro';
+import Comments from '../../components/Comments.astro';
+import { kinds, areaLabel } from '../../config/site';
+import { getLog, getSystems } from '../../lib/content';
+import { fullDate } from '../../lib/format';
+
+export async function getStaticPaths() {
+  const log = await getLog();
+  return log.map((e) => ({ params: { id: e.id }, props: { entry: e } }));
+}
+
+const { entry } = Astro.props;
+const { Content } = await render(entry);
+const d = entry.data;
+const k = kinds[d.kind];
+const system = d.system ? (await getSystems()).find((s) => s.id === d.system) : undefined;
+const siblings = d.system ? (await getLog()).filter((e) => e.data.system === d.system) : [];
+---
+<Base title={d.title} description={d.summary}>
+  <header class="page-head">
+    <p class="eyebrow" style={`color: ${k.color}`}>{k.label}{d.open && ' · Open for comment'}</p>
+    <h1>{d.title}</h1>
+    <p class="lede">{d.summary}</p>
+    <div class="meta-line">
+      <time datetime={d.date.toISOString()}>{fullDate(d.date)}</time>
+      {d.areas.length > 0 && <span class="chips">{d.areas.map((a) => <a class="chip" href={`/areas/${a}`}>{areaLabel(a)}</a>)}</span>}
+      {system && <span>Part of <a href={`/systems/${system.id}`}>{system.data.title}</a></span>}
+    </div>
+  </header>
+
+  <div class="two-col" style="padding-bottom: 64px">
+    <div class="main">
+      <article class="prose"><Content /></article>
+      {d.kind === 'rfc' && <Comments entryId={entry.id} open={d.open} />}
+    </div>
+  </div>
+  {siblings.length > 1 && (
+    <section style="max-width: 880px; padding-bottom: 80px">
+      <p class="eyebrow">{system ? `The ${system.data.title} story so far` : 'Related'}</p>
+      <LogList entries={siblings} legend={false} />
+      {system && <a style="display: inline-block; margin-top: 16px; font-size: 14px; font-weight: 500; color: var(--accent)" href={`/systems/${system.id}`}>See the whole system →</a>}
+    </section>
+  )}
+</Base>

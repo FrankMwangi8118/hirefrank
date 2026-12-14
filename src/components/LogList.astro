@@ -1,0 +1,41 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import { buildGraph } from '../lib/graph';
+import { kinds, areaLabel } from '../config/site';
+import { relativeDate } from '../lib/format';
+import GraphCell from './GraphCell.astro';
+
+interface Props {
+  entries: CollectionEntry<'log'>[];
+  legend?: boolean;
+}
+const { entries, legend = true } = Astro.props;
+const rows = buildGraph(entries);
+---
+{legend && (
+  <div class="legend">
+    <span><svg width="10" height="10" aria-hidden="true"><circle cx="5" cy="5" r="4" fill="#E8EAE6" /></svg>Published</span>
+    <span><svg width="10" height="10" aria-hidden="true"><circle cx="5" cy="5" r="3.5" fill="none" stroke="#7DB7FF" stroke-width="1.5" /></svg>Open for comment</span>
+    <span><svg width="10" height="10" aria-hidden="true"><circle cx="5" cy="5" r="4" fill="var(--accent)" /></svg>Work towards a system</span>
+    <span><svg width="10" height="10" aria-hidden="true"><path d="M2 2l6 6M8 2l-6 6" stroke="#6E7571" stroke-width="1.5" /></svg>Dropped</span>
+  </div>
+)}
+<ol style="list-style: none; margin: 0; padding: 0">
+  {rows.map((row) => {
+    const d = row.entry.data;
+    const k = kinds[d.kind];
+    const areaText = d.areas.map(areaLabel).join(', ');
+    return (
+      <li>
+        <a href={`/log/${row.entry.id}`} class:list={['row', { 'is-dropped': d.kind === 'dropped' }]}>
+          <GraphCell row={row} />
+          <div class="row-body">
+            <div class="row-title"><span class="kind" style={`color: ${k.color}`}>{k.label}</span>{d.title}</div>
+            <div class="row-sub">{areaText && `${areaText} · `}{d.open ? `Open for comment: ${d.summary}` : d.summary}</div>
+          </div>
+          <time class="row-date" datetime={d.date.toISOString()}>{relativeDate(d.date)}</time>
+        </a>
+      </li>
+    );
+  })}
+</ol>

@@ -1,0 +1,15 @@
+---
+import Base from '../layouts/Base.astro';
+import LogList from '../components/LogList.astro';
+import { getLog } from '../lib/content';
+
+const log = await getLog();
+---
+<Base title="Archive" description="Every entry in the log.">
+  <header class="page-head">
+    <p class="eyebrow">Archive</p>
+    <h1>Everything, in order</h1>
+    <p class="lede">All {log.length} entries, newest first.</p>
+  </header>
+  <div style="padding-bottom: 80px"><LogList entries={log} /></div>
+</Base>

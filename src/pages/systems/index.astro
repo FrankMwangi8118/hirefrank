@@ -1,0 +1,28 @@
+---
+import Base from '../../layouts/Base.astro';
+import Card from '../../components/Card.astro';
+import { getLog, getSystems, countByKind } from '../../lib/content';
+
+const log = await getLog();
+const systems = await getSystems();
+---
+<Base title="Systems" description="Things I've built or am building, with the decisions behind them.">
+  <header class="page-head">
+    <p class="eyebrow">Systems</p>
+    <h1>Things I've built, and how</h1>
+    <p class="lede">Each one links to the proposals, decisions and diagrams that shaped it.</p>
+  </header>
+  <div class="cards" style="padding-bottom: 80px">
+    {systems.map((s) => (
+      <Card
+        href={`/systems/${s.id}`}
+        kind="system"
+        title={s.data.title}
+        text={s.data.summary}
+        areas={s.data.areas}
+        stack={s.data.stack.map((x) => x.name)}
+        meta={[s.data.status, countByKind(log.filter((e) => e.data.system === s.id))].filter(Boolean).join(' · ')}
+      />
+    ))}
+  </div>
+</Base>

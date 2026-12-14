@@ -1,0 +1,46 @@
+---
+import Base from '../../layouts/Base.astro';
+import Card from '../../components/Card.astro';
+import LogList from '../../components/LogList.astro';
+import { areas } from '../../config/site';
+import { getLog, getSystems, countByKind } from '../../lib/content';
+
+export function getStaticPaths() {
+  return areas.map((a) => ({ params: { area: a.id }, props: { area: a } }));
+}
+
+const { area } = Astro.props;
+const all = await getLog();
+const log = all.filter((e) => (e.data.areas as string[]).includes(area.id));
+const systems = (await getSystems()).filter((s) => (s.data.areas as string[]).includes(area.id));
+---
+<Base title={area.name} description={`${area.name}: ${area.blurb}.`}>
+  <header class="page-head">
+    <p class="eyebrow">Area</p>
+    <h1>{area.name}</h1>
+    <p class="lede">{area.blurb[0].toUpperCase() + area.blurb.slice(1)}.</p>
+  </header>
+
+  {systems.length > 0 && (
+    <section style="padding-bottom: 64px">
+      <div class="section-head"><h2>Systems</h2></div>
+      <div class="cards">
+        {systems.map((s) => (
+          <Card href={`/systems/${s.id}`} kind="system" title={s.data.title} text={s.data.summary} areas={s.data.areas}
+            stack={s.data.stack.map((x) => x.name)} meta={countByKind(all.filter((e) => e.data.system === s.id))} />
+        ))}
+      </div>
+    </section>
+  )}
+
+  <section style="padding-bottom: 80px">
+    <div class="log-head">
+      <h2>Entries</h2>
+      <nav class="filters" aria-label="Filter by area">
+        <a href="/#log">All</a>
+        {areas.map((a) => <a href={`/areas/${a.id}`} aria-current={a.id === area.id ? 'page' : undefined}>{a.label}</a>)}
+      </nav>
+    </div>
+    {log.length > 0 ? <LogList entries={log} /> : <p style="color: var(--muted)">Nothing here yet.</p>}
+  </section>
+</Base>

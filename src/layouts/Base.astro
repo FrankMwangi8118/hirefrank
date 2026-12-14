@@ -1,0 +1,144 @@
+---
+import '../styles/global.css';
+import { site, nav } from '../config/site';
+
+interface Props {
+  title?: string;
+  description?: string;
+}
+const { title, description = site.description } = Astro.props;
+const pageTitle = title ? `${title} · ${site.name}` : site.title;
+const path = Astro.url.pathname.replace(/\/$/, '') || '/';
+const isCurrent = (href: string) =>
+  href === '/' ? path === '/' || path.startsWith('/log') || path.startsWith('/areas') : path.startsWith(href);
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{pageTitle}</title>
+    <meta name="description" content={description} />
+    <meta property="og:title" content={pageTitle} />
+    <meta property="og:description" content={description} />
+    <link rel="canonical" href={new URL(Astro.url.pathname, Astro.site)} />
+    <link rel="alternate" type="application/rss+xml" title={site.name} href="/rss.xml" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+  </head>
+  <body>
+    <div class="wrap">
+      <header class="site-header">
+        <a href="/" class="site-name">{site.name}</a>
+        <nav class="site-nav" aria-label="Main">
+          {nav.map((n) => <a href={n.href} aria-current={isCurrent(n.href) ? 'page' : undefined}>{n.label}</a>)}
+        </nav>
+        <button class="search-btn" type="button" data-open-search aria-keyshortcuts="Meta+K Control+K">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg>
+          Search
+          <kbd>⌘K</kbd>
+        </button>
+      </header>
+
+      <main>
+        <slot />
+      </main>
+
+      <footer class="site-footer">
+        <span>Built with Astro, hosted on Vercel, comments on Supabase.</span>
+        <nav aria-label="Elsewhere">
+          <a href="/rss.xml">RSS</a>
+          <a href={site.links.github}>GitHub</a>
+          <a href={site.links.email}>Email</a>
+        </nav>
+      </footer>
+    </div>
+
+    <dialog class="search" id="search" aria-label="Search">
+      <input type="search" placeholder="Search systems, decisions, notes…" aria-label="Search" autocomplete="off" />
+      <ul role="list"></ul>
+    </dialog>
+
+    <script>
+      // ⌘K search over a small JSON index built with the site.
+      type Item = { title: string; summary: string; url: string; kind: string; areas: string };
+      const dialog = document.getElementById('search') as HTMLDialogElement;
+      const input = dialog.querySelector('input')!;
+      const list = dialog.querySelector('ul')!;
+      let index: Item[] | null = null;
+
+      const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+
+      function render(q: string) {
+        if (!index) return;
+        const terms = q.toLowerCase().split(/\s+/).filter(Boolean);
+        const hits = index
+          .filter((i) => terms.every((t) => `${i.title} ${i.summary} ${i.kind} ${i.areas}`.toLowerCase().includes(t)))
+          .slice(0, 12);
+        list.innerHTML = hits.length
+          ? hits.map((h) => `<li><a href="${h.url}">${esc(h.title)}<small>${esc(h.kind)} · ${esc(h.summary)}</small></a></li>`).join('')
+          : `<li class="empty">Nothing matches “${esc(q)}”.</li>`;
+      }
+
+      async function open() {
+        dialog.showModal();
+        input.select();
+        if (!index) index = await fetch('/search.json').then((r) => r.json());
+        render(input.value);
+      }
+
+      document.querySelectorAll('[data-open-search]').forEach((b) => b.addEventListener('click', open));
+      document.addEventListener('keydown', (e) => {
+        if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+          e.preventDefault();
+          dialog.open ? dialog.close() : open();
+        }
+      });
+      input.addEventListener('input', () => render(input.value));
+      dialog.addEventListener('click', (e) => { if (e.target === dialog) dialog.close(); });
+    </script>
+
+    <script>
+      // Turn ```mermaid blocks into diagrams. Mermaid only loads on pages that have one.
+      const blocks = [...document.querySelectorAll<HTMLElement>('pre > code.language-mermaid')].map((c) => c.parentElement!);
+      if (blocks.length) {
+        const { default: mermaid } = await import('mermaid');
+        mermaid.initialize({
+          startOnLoad: false,
+          theme: 'base',
+          themeVariables: {
+            darkMode: true,
+            background: '#0F1211',
+            fontFamily: 'Inter, system-ui, sans-serif',
+            primaryColor: '#161A19',
+            primaryTextColor: '#E8EAE6',
+            primaryBorderColor: '#3A413E',
+            lineColor: '#8A918D',
+            secondaryColor: '#1C211F',
+            tertiaryColor: '#0F1211',
+            actorBkg: '#161A19',
+            actorBorder: '#3A413E',
+            actorTextColor: '#E8EAE6',
+            signalColor: '#A3AAA6',
+            signalTextColor: '#E8EAE6',
+            noteBkgColor: '#1C211F',
+            noteTextColor: '#E8EAE6',
+            noteBorderColor: '#3A413E',
+          },
+        });
+        for (const [i, pre] of blocks.entries()) {
+          try {
+            const { svg } = await mermaid.render(`diagram-${i}`, pre.textContent ?? '');
+            const figure = document.createElement('figure');
+            figure.className = 'diagram';
+            figure.style.margin = '24px 0';
+            figure.innerHTML = svg;
+            pre.replaceWith(figure);
+          } catch (err) {
+            console.error('Mermaid diagram failed', err);
+          }
+        }
+      }
+    </script>
+  </body>
+</html>

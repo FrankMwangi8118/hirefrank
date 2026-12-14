@@ -1,0 +1,96 @@
+---
+// Comments on RFCs, stored in Supabase. Readers sign in with GitHub to post.
+// Without PUBLIC_SUPABASE_URL / PUBLIC_SUPABASE_ANON_KEY set, it shows a short note instead.
+interface Props { entryId: string; open: boolean }
+const { entryId, open } = Astro.props;
+const configured = Boolean(import.meta.env.PUBLIC_SUPABASE_URL && import.meta.env.PUBLIC_SUPABASE_ANON_KEY);
+---
+<section class="comments" id="comments" data-entry={entryId} data-open={String(open)}>
+  <h2>Comments</h2>
+  {configured ? (
+    <>
+      <div data-list><p class="note">Loading comments…</p></div>
+      {open ? (
+        <div data-composer>
+          <button class="btn" type="button" data-signin>Sign in with GitHub to comment</button>
+        </div>
+      ) : (
+        <p class="note" style="margin-top: 16px">This proposal is closed for comments.</p>
+      )}
+    </>
+  ) : (
+    <p class="note">Comments are switched off until Supabase is connected. See the README.</p>
+  )}
+</section>
+
+{configured && (
+  <script>
+    import { createClient } from '@supabase/supabase-js';
+
+    const root = document.getElementById('comments')!;
+    const entryId = root.dataset.entry!;
+    const isOpen = root.dataset.open === 'true';
+    const list = root.querySelector<HTMLElement>('[data-list]')!;
+    const composer = root.querySelector<HTMLElement>('[data-composer]');
+    const supabase = createClient(import.meta.env.PUBLIC_SUPABASE_URL, import.meta.env.PUBLIC_SUPABASE_ANON_KEY);
+
+    type Row = { id: string; body: string; author_name: string; author_avatar: string | null; created_at: string };
+
+    const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
+
+    async function load() {
+      const { data, error } = await supabase
+        .from('comments')
+        .select('id, body, author_name, author_avatar, created_at')
+        .eq('entry_id', entryId)
+        .order('created_at', { ascending: true });
+      if (error) { list.innerHTML = '<p class="note">Comments could not load.</p>'; return; }
+      const rows = (data ?? []) as Row[];
+      list.innerHTML = rows.length
+        ? rows.map((c) => `
+            <article class="comment">
+              <header>
+                ${c.author_avatar ? `<img src="${esc(c.author_avatar)}" alt="">` : ''}
+                <strong>${esc(c.author_name)}</strong>
+                <time datetime="${c.created_at}">${new Date(c.created_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</time>
+              </header>
+              <p>${esc(c.body)}</p>
+            </article>`).join('')
+        : '<p class="note">No comments yet. Tell me where this breaks.</p>';
+    }
+
+    async function renderComposer() {
+      if (!composer || !isOpen) return;
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) {
+        composer.innerHTML = '<button class="btn" type="button" data-signin>Sign in with GitHub to comment</button>';
+        composer.querySelector('[data-signin]')!.addEventListener('click', () =>
+          supabase.auth.signInWithOAuth({ provider: 'github', options: { redirectTo: `${location.origin}${location.pathname}#comments` } }));
+        return;
+      }
+      composer.innerHTML = `
+        <form>
+          <label for="comment-body" class="note">Commenting as ${esc(session.user.user_metadata.user_name ?? session.user.email ?? 'you')}</label>
+          <textarea id="comment-body" required maxlength="4000" placeholder="Where does this break?"></textarea>
+          <button class="btn primary" type="submit">Post comment</button>
+          <button class="btn" type="button" data-signout style="margin-left: 8px">Sign out</button>
+        </form>`;
+      const form = composer.querySelector('form')!;
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const textarea = form.querySelector('textarea')!;
+        const body = textarea.value.trim();
+        if (!body) return;
+        const { error } = await supabase.from('comments').insert({ entry_id: entryId, body });
+        if (error) { alert('Could not post your comment. Please try again.'); return; }
+        textarea.value = '';
+        load();
+      });
+      composer.querySelector('[data-signout]')!.addEventListener('click', async () => { await supabase.auth.signOut(); renderComposer(); });
+    }
+
+    load();
+    renderComposer();
+    supabase.auth.onAuthStateChange(() => renderComposer());
+  </script>
+)}

@@ -1,0 +1,102 @@
+---
+import Base from '../layouts/Base.astro';
+import Card from '../components/Card.astro';
+import LogList from '../components/LogList.astro';
+import { site, areas } from '../config/site';
+import { getLog, getSystems, countByKind } from '../lib/content';
+
+const log = await getLog();
+const systems = await getSystems();
+
+const featured = [
+  ...systems.filter((s) => s.data.featured).map((s) => {
+    const related = log.filter((e) => e.data.system === s.id);
+    return {
+      href: `/systems/${s.id}`,
+      kind: 'system' as const,
+      title: s.data.title,
+      text: s.data.summary,
+      areas: s.data.areas,
+      stack: s.data.stack.map((x) => x.name),
+      meta: [s.data.status, countByKind(related)].filter(Boolean).join(' · '),
+    };
+  }),
+  ...log.filter((e) => e.data.featured).map((e) => ({
+    href: `/log/${e.id}`,
+    kind: e.data.kind,
+    title: e.data.title,
+    text: e.data.summary,
+    areas: e.data.areas,
+    stack: [],
+    meta: undefined,
+  })),
+].slice(0, 3);
+
+const openRfcs = log.filter((e) => e.data.open);
+const [headStart, lastWord] = [site.headline.replace(/\s*\S+$/, ''), site.headline.match(/\S+$/)?.[0] ?? ''];
+const LOG_LIMIT = 20;
+---
+<Base>
+  <section class="hero">
+    <div class="hero-main">
+      <h1>{headStart} <em>{lastWord.replace(/\.$/, '')}</em>{lastWord.endsWith('.') ? '.' : ''}</h1>
+      <p>{site.intro}</p>
+      <div class="hero-links">
+        <a href="#log">Read the log →</a>
+        <a href="/proposals">Open proposals →</a>
+        <a href="/rss.xml">RSS</a>
+      </div>
+    </div>
+    <div class="areas">
+      <p class="eyebrow">What I work on</p>
+      <ul>
+        {areas.map((a) => (
+          <li><a href={`/areas/${a.id}`}><strong>{a.name}</strong><span>{a.blurb}</span></a></li>
+        ))}
+      </ul>
+    </div>
+  </section>
+
+  {featured.length > 0 && (
+    <section style="padding-bottom: 88px">
+      <div class="section-head">
+        <h2>Featured</h2>
+        <a class="more" href="/systems">All systems →</a>
+      </div>
+      <div class="cards">
+        {featured.map((f) => <Card {...f} />)}
+      </div>
+    </section>
+  )}
+
+  <section id="log" class="log-layout">
+    <div class="log-main">
+      <div class="log-head">
+        <h2>Everything, in order</h2>
+        <nav class="filters" aria-label="Filter by area">
+          <a href="/#log" aria-current="page">All</a>
+          {areas.map((a) => <a href={`/areas/${a.id}`}>{a.label}</a>)}
+        </nav>
+      </div>
+      <LogList entries={log.slice(0, LOG_LIMIT)} />
+      {log.length > LOG_LIMIT && (
+        <div style="padding-top: 24px"><a class="btn" href="/archive">Older entries</a></div>
+      )}
+    </div>
+
+    <aside class="log-side">
+      {openRfcs.slice(0, 2).map((r) => (
+        <div class="panel">
+          <p class="eyebrow" style="color: var(--open)">Open for comment</p>
+          <h3>{r.data.title}</h3>
+          <p>{r.data.summary}</p>
+          <a class="go" href={`/log/${r.id}#comments`}>Read and comment →</a>
+        </div>
+      ))}
+      <div class="panel dashed">
+        <p class="eyebrow">Now</p>
+        <p style="margin: 0; font-size: 15px; color: var(--text-2)">{site.now}</p>
+      </div>
+    </aside>
+  </section>
+</Base>
