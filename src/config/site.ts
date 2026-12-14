@@ -5,7 +5,7 @@ export const site = {
   name: 'Frank Mwangi',
   title: 'Frank Mwangi: systems, decisions and notes',
   description:
-    'A working log of agents with a human in the loop, regulatory tech, developer experience, AI skills and fintech.',
+    'Francis (Frank) Mwangi: backend engineer for fintech, distributed systems and AI-driven compliance. Systems, architecture decisions and notes.',
   headline: 'I build systems, and I write down why.',
   intro:
     "A working log of what I've shipped, what's half-built, and what I'm still arguing with myself about: architecture decisions, diagrams, proposals and rough notes, in the order they happened.",

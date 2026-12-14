@@ -2,22 +2,38 @@
 import Base from '../layouts/Base.astro';
 import { site, areas } from '../config/site';
 ---
-<Base title="About">
+<Base title="About" description="Francis Mwangi Kinyanjui: backend engineer for fintech, distributed systems and AI-driven compliance.">
   <header class="page-head">
     <p class="eyebrow">About</p>
-    <h1>{site.name}</h1>
-    <p class="lede">[A short bio: what you do, where, and what you care about.]</p>
+    <h1>I build the backend systems that power financial infrastructure.</h1>
   </header>
   <div class="prose" style="padding-bottom: 80px">
+    <p>
+      I'm Francis Mwangi Kinyanjui, a backend engineer specializing in fintech, distributed systems, and AI-driven
+      compliance. My work spans cross-border payments, remittance infrastructure, financial integrations, AML transaction
+      monitoring, and identity verification.
+    </p>
+    <p>
+      I work primarily with Java, Golang, and Python, designing systems that connect financial institutions, mobile money
+      networks, and regulatory infrastructure across multiple markets.
+    </p>
+    <p>
+      Beyond writing code, I take an architectural approach to engineering: understanding how systems interact,
+      identifying complex problems, and building solutions that are secure, scalable, and production-ready.
+    </p>
+
     <h2>What I work on</h2>
     <ul>
       {areas.map((a) => <li><a href={`/areas/${a.id}`}>{a.name}</a>: {a.blurb}</li>)}
     </ul>
+
     <h2>How this site works</h2>
     <p>
       Everything here is one log. Ideas start as notes or proposals, pick up decisions and diagrams, and either ship as a
-      system or get dropped. The graph on the home page shows that history.
+      system or get dropped. The graph on the home page shows that history. The <a href="/systems">systems</a> pages
+      collect everything behind each project.
     </p>
+
     <h2>Get in touch</h2>
     <p><a href={site.links.email}>Email</a> · <a href={site.links.github}>GitHub</a></p>
   </div>

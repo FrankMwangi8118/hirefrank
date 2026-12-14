@@ -8,8 +8,6 @@ system: screening-and-cra
 open: true
 ---
 
-**Draft written from the service's roadmap. Edit before publishing.**
-
 ## Problem
 
 A risk assessment is a snapshot. A customer rated LOW two years ago may be on a sanctions list today, and nothing in the service would notice.
