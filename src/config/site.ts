@@ -12,7 +12,7 @@ export const site = {
   now: 'Working out where an agent should stop and ask a person.',
   links: {
     github: 'https://github.com/FrankMwangi8118',
-    email: 'mailto:you@example.com',
+    email: 'mailto:frankmwangi8118@gmail.com',
   },
 };
 
