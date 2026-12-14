@@ -95,7 +95,7 @@ Without these two values the site still builds, and the comment box shows a shor
 
 1. Push this folder to a GitHub repo.
 2. In Vercel: **Add New → Project**, import the repo. Vercel detects Astro; keep the defaults (build `npm run build`, output `dist`).
-3. **Settings → Environment Variables**: add `PUBLIC_SUPABASE_URL` and `PUBLIC_SUPABASE_ANON_KEY` once comments are set up.
+3. **Supabase keys**: if Supabase is connected through Vercel's integration, nothing to do. The build reads `NEXT_PUBLIC_SUPABASE_URL` / `SUPABASE_URL` and the anon or publishable key automatically. Otherwise add `PUBLIC_SUPABASE_URL` and `PUBLIC_SUPABASE_ANON_KEY`. Redeploy after any change, because the keys are read at build time.
 4. **Settings → Domains**: add your domain, then set the same domain as `site` in `astro.config.mjs`.
 5. In Supabase, add your Vercel URL (and any custom domain) to the allowed redirect URLs so GitHub sign-in returns to the right place.
 

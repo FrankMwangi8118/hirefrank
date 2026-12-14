@@ -1,9 +1,9 @@
 ---
 // Comments on RFCs, stored in Supabase. Readers sign in with GitHub to post.
-// Without PUBLIC_SUPABASE_URL / PUBLIC_SUPABASE_ANON_KEY set, it shows a short note instead.
+// Without Supabase keys set (see astro.config.mjs), it shows a short note instead.
 interface Props { entryId: string; open: boolean }
 const { entryId, open } = Astro.props;
-const configured = Boolean(import.meta.env.PUBLIC_SUPABASE_URL && import.meta.env.PUBLIC_SUPABASE_ANON_KEY);
+const configured = Boolean(__SUPABASE_URL__ && __SUPABASE_KEY__);
 ---
 <section class="comments" id="comments" data-entry={entryId} data-open={String(open)}>
   <h2>Comments</h2>
@@ -32,7 +32,7 @@ const configured = Boolean(import.meta.env.PUBLIC_SUPABASE_URL && import.meta.en
     const isOpen = root.dataset.open === 'true';
     const list = root.querySelector<HTMLElement>('[data-list]')!;
     const composer = root.querySelector<HTMLElement>('[data-composer]');
-    const supabase = createClient(import.meta.env.PUBLIC_SUPABASE_URL, import.meta.env.PUBLIC_SUPABASE_ANON_KEY);
+    const supabase = createClient(__SUPABASE_URL__, __SUPABASE_KEY__);
 
     type Row = { id: string; body: string; author_name: string; author_avatar: string | null; created_at: string };
 
