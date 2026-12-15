@@ -43,7 +43,7 @@ export default defineConfig({
     '/solutions/halflife': '/solutions/pqc-inventory',
   },
   // TODO: set this to your real domain (used for RSS + canonical URLs)
-  site: 'https://hirefrank.vercel.app',
+  site: 'https://hirefrank.is-a.dev',
   markdown: {
     // Mermaid blocks are left as plain code and turned into diagrams in the browser
     syntaxHighlight: { type: 'shiki', excludeLangs: ['mermaid'] },
