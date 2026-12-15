@@ -42,11 +42,11 @@ export const kinds = {
 export type Kind = keyof typeof kinds;
 export const kindIds = Object.keys(kinds) as [Kind, ...Kind[]];
 
+// The menu. Blog only shows once there is at least one post (kind: post).
 export const nav = [
-  { href: '/', label: 'Log' },
-  { href: '/systems', label: 'Systems' },
-  { href: '/decisions', label: 'Decisions' },
-  { href: '/proposals', label: 'Proposals' },
-  { href: '/notes', label: 'Notes' },
+  { href: '/', label: 'Home' },
+  { href: '/blog', label: 'Blog' },
+  { href: '/solutions', label: 'Solutions' },
+  { href: '/btw', label: 'BTW' },
   { href: '/about', label: 'About' },
 ];

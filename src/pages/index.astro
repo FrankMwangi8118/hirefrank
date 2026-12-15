@@ -12,7 +12,7 @@ const featured = [
   ...systems.filter((s) => s.data.featured).map((s) => {
     const related = log.filter((e) => e.data.system === s.id);
     return {
-      href: `/systems/${s.id}`,
+      href: `/solutions/${s.id}`,
       kind: 'system' as const,
       title: s.data.title,
       text: s.data.summary,
@@ -61,7 +61,7 @@ const LOG_LIMIT = 20;
     <section style="padding-bottom: 88px">
       <div class="section-head">
         <h2>Featured</h2>
-        <a class="more" href="/systems">All systems →</a>
+        <a class="more" href="/solutions">All solutions →</a>
       </div>
       <div class="cards">
         {featured.map((f) => <Card {...f} />)}

@@ -1,0 +1,98 @@
+---
+import { render } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import LogList from '../../components/LogList.astro';
+import { areaLabel } from '../../config/site';
+import { getLog, getSystems, countByKind } from '../../lib/content';
+
+export async function getStaticPaths() {
+  const systems = await getSystems();
+  return systems.map((s) => ({ params: { id: s.id }, props: { system: s } }));
+}
+
+const { system } = Astro.props;
+const { Content } = await render(system);
+const history = (await getLog()).filter((e) => e.data.system === system.id);
+const openRfc = history.find((e) => e.data.open);
+const d = system.data;
+
+// The page reads from the top down: the short version first, the details last.
+const sections = [
+  d.overview && { id: 'short', label: 'In short', hint: 'The problem and the idea, in plain words' },
+  { id: 'how', label: 'How it works', hint: 'The architecture and the flow' },
+  d.stack.length > 0 && { id: 'details', label: 'Under the hood', hint: 'The stack, and why each piece is there' },
+  history.length > 0 && { id: 'decisions', label: 'Decisions', hint: 'Every decision and note behind it' },
+].filter(Boolean) as { id: string; label: string; hint: string }[];
+const n = (id: string) => sections.findIndex((s) => s.id === id) + 1;
+---
+<Base title={d.title} description={d.summary}>
+  <header class="page-head">
+    <p class="eyebrow" style="color: var(--accent)">Solution{d.status && ` · ${d.status}`}</p>
+    <h1>{d.title}</h1>
+    <p class="lede">{d.summary}</p>
+    <div class="meta-line">
+      <span class="chips">{d.areas.map((a) => <a class="chip" href={`/areas/${a}`}>{areaLabel(a)}</a>)}</span>
+      {history.length > 0 && <span>{countByKind(history)}</span>}
+      {d.repo && <a href={d.repo}>Source on GitHub</a>}
+      {d.private && <span>Client work: names and details left out.</span>}
+    </div>
+  </header>
+
+  <div class="two-col" style="padding-bottom: 80px">
+    <div class="main">
+      {d.overview && (
+        <section id="short" class="layer">
+          <p class="layer-n">{n('short')} · In short</p>
+          <div class="short-grid">
+            <div><h3>The problem</h3><p>{d.overview.problem}</p></div>
+            <div><h3>What it does</h3><p>{d.overview.solution}</p></div>
+            {d.overview.today && <div><h3>Where it stands</h3><p>{d.overview.today}</p></div>}
+          </div>
+        </section>
+      )}
+
+      <section id="how" class="layer">
+        <p class="layer-n">{n('how')} · How it works</p>
+        <article class="prose"><Content /></article>
+      </section>
+
+      {d.stack.length > 0 && (
+        <section id="details" class="layer">
+          <p class="layer-n">{n('details')} · Under the hood</p>
+          <h2 class="layer-title">The stack, and why</h2>
+          <ul class="stack-list wide">
+            {d.stack.map((s) => <li><strong>{s.name}</strong>{s.why && <span>{s.why}</span>}</li>)}
+          </ul>
+        </section>
+      )}
+
+      {history.length > 0 && (
+        <section id="decisions" class="layer">
+          <p class="layer-n">{n('decisions')} · Decisions</p>
+          <h2 class="layer-title">How it was built</h2>
+          <p class="layer-intro">Every decision, proposal and note behind it, newest first. Each one opens with a one-line summary, then the full reasoning.</p>
+          <LogList entries={history} legend={false} />
+        </section>
+      )}
+    </div>
+
+    <aside class="side">
+      <nav class="toc" aria-label="On this page">
+        <p class="eyebrow">Read as far as you need</p>
+        <ol>
+          {sections.map((s, i) => (
+            <li><a href={`#${s.id}`}><span class="toc-n">{i + 1}</span><span><strong>{s.label}</strong><small>{s.hint}</small></span></a></li>
+          ))}
+        </ol>
+      </nav>
+      {openRfc && (
+        <div class="panel">
+          <p class="eyebrow" style="color: var(--open)">Open for comment</p>
+          <h3>{openRfc.data.title}</h3>
+          <p>{openRfc.data.summary}</p>
+          <a class="go" href={`/log/${openRfc.id}#comments`}>Read and comment →</a>
+        </div>
+      )}
+    </aside>
+  </div>
+</Base>

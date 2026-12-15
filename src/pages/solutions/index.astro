@@ -6,16 +6,16 @@ import { getLog, getSystems, countByKind } from '../../lib/content';
 const log = await getLog();
 const systems = await getSystems();
 ---
-<Base title="Systems" description="Things I've built or am building, with the decisions behind them.">
+<Base title="Solutions" description="Things I've built or am building, with the decisions behind them.">
   <header class="page-head">
-    <p class="eyebrow">Systems</p>
+    <p class="eyebrow">Solutions</p>
     <h1>Things I've built, and how</h1>
-    <p class="lede">Each one links to the proposals, decisions and diagrams that shaped it.</p>
+    <p class="lede">Each one starts with the short version, then goes into how it works and the decisions behind it.</p>
   </header>
   <div class="cards" style="padding-bottom: 80px">
     {systems.map((s) => (
       <Card
-        href={`/systems/${s.id}`}
+        href={`/solutions/${s.id}`}
         kind="system"
         title={s.data.title}
         text={s.data.summary}

@@ -31,6 +31,14 @@ const systems = defineCollection({
     areas: z.array(z.enum(areaIds)).default([]),
     stack: z.array(z.object({ name: z.string(), why: z.string().optional() })).default([]),
     status: z.string().optional(),
+    // The high-level version, shown first on the page: three short answers anyone can follow.
+    overview: z
+      .object({
+        problem: z.string(),
+        solution: z.string(),
+        today: z.string().optional(),
+      })
+      .optional(),
     // Public source code, if any. Leave out for private repos.
     repo: z.string().url().optional(),
     // Under NDA? Leave out client names in the text; this adds a small note on the page.

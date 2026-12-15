@@ -1,6 +1,7 @@
 ---
 import '../styles/global.css';
-import { site, nav } from '../config/site';
+import { site, nav as allNav } from '../config/site';
+import { getLog } from '../lib/content';
 
 interface Props {
   title?: string;
@@ -9,6 +10,8 @@ interface Props {
 const { title, description = site.description } = Astro.props;
 const pageTitle = title ? `${title} · ${site.name}` : site.title;
 const path = Astro.url.pathname.replace(/\/$/, '') || '/';
+const hasPosts = (await getLog()).some((e) => e.data.kind === 'post');
+const nav = allNav.filter((n) => n.href !== '/blog' || hasPosts);
 const isCurrent = (href: string) =>
   href === '/' ? path === '/' || path.startsWith('/log') || path.startsWith('/areas') : path.startsWith(href);
 ---

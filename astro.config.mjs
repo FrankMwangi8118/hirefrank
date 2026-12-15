@@ -34,6 +34,12 @@ if (supabaseKey.startsWith('sb_secret_') || jwtRole === 'service_role') {
 }
 
 export default defineConfig({
+  // Old addresses keep working.
+  redirects: {
+    '/systems': '/solutions',
+    '/systems/[id]': '/solutions/[id]',
+    '/notes': '/btw',
+  },
   // TODO: set this to your real domain (used for RSS + canonical URLs)
   site: 'https://hirefrank.vercel.app',
   markdown: {

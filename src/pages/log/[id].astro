@@ -27,7 +27,7 @@ const siblings = d.system ? (await getLog()).filter((e) => e.data.system === d.s
     <div class="meta-line">
       <time datetime={d.date.toISOString()}>{fullDate(d.date)}</time>
       {d.areas.length > 0 && <span class="chips">{d.areas.map((a) => <a class="chip" href={`/areas/${a}`}>{areaLabel(a)}</a>)}</span>}
-      {system && <span>Part of <a href={`/systems/${system.id}`}>{system.data.title}</a></span>}
+      {system && <span>Part of <a href={`/solutions/${system.id}`}>{system.data.title}</a></span>}
     </div>
   </header>
 
@@ -41,7 +41,7 @@ const siblings = d.system ? (await getLog()).filter((e) => e.data.system === d.s
     <section style="max-width: 880px; padding-bottom: 80px">
       <p class="eyebrow">{system ? `The ${system.data.title} story so far` : 'Related'}</p>
       <LogList entries={siblings} legend={false} />
-      {system && <a style="display: inline-block; margin-top: 16px; font-size: 14px; font-weight: 500; color: var(--accent)" href={`/systems/${system.id}`}>See the whole system →</a>}
+      {system && <a style="display: inline-block; margin-top: 16px; font-size: 14px; font-weight: 500; color: var(--accent)" href={`/solutions/${system.id}`}>See the whole solution →</a>}
     </section>
   )}
 </Base>

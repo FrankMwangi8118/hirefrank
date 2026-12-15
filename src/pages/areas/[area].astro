@@ -23,10 +23,10 @@ const systems = (await getSystems()).filter((s) => (s.data.areas as string[]).in
 
   {systems.length > 0 && (
     <section style="padding-bottom: 64px">
-      <div class="section-head"><h2>Systems</h2></div>
+      <div class="section-head"><h2>Solutions</h2></div>
       <div class="cards">
         {systems.map((s) => (
-          <Card href={`/systems/${s.id}`} kind="system" title={s.data.title} text={s.data.summary} areas={s.data.areas}
+          <Card href={`/solutions/${s.id}`} kind="system" title={s.data.title} text={s.data.summary} areas={s.data.areas}
             stack={s.data.stack.map((x) => x.name)} meta={countByKind(all.filter((e) => e.data.system === s.id))} />
         ))}
       </div>

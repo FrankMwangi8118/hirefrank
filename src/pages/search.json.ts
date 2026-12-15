@@ -7,8 +7,8 @@ export async function GET() {
     ...systems.map((s) => ({
       title: s.data.title,
       summary: s.data.summary,
-      url: `/systems/${s.id}`,
-      kind: 'System',
+      url: `/solutions/${s.id}`,
+      kind: 'Solution',
       areas: s.data.areas.map(areaLabel).join(' '),
     })),
     ...log.map((e) => ({

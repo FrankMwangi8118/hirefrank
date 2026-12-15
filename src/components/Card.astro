@@ -11,7 +11,7 @@ interface Props {
   meta?: string;
 }
 const { href, kind, title, text, areas, stack = [], meta } = Astro.props;
-const label = kind === 'system' ? 'System' : kinds[kind].label;
+const label = kind === 'system' ? 'Solution' : kinds[kind].label;
 const color = kind === 'system' ? 'var(--accent)' : kinds[kind].color;
 ---
 <a href={href} class="card">
