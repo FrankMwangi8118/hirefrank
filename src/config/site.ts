@@ -22,6 +22,7 @@ export const areas = [
   { id: 'devex', name: 'Developer experience', label: 'DevEx', blurb: 'tools people want to use' },
   { id: 'ai-skills', name: 'AI skills', label: 'AI skills', blurb: 'teaching models the job' },
   { id: 'fintech', name: 'Fintech', label: 'Fintech', blurb: 'money, moved correctly' },
+  { id: 'security', name: 'Security', label: 'Security', blurb: 'crypto that outlives its threats' },
 ] as const;
 
 export type AreaId = (typeof areas)[number]['id'];
