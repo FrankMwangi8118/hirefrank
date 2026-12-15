@@ -4,7 +4,7 @@ date: 2026-12-15T14:00:00Z
 kind: adr
 summary: Offer one group with no key share and let the server say whether it supports it. SSH tells you everything in its first packet.
 areas: [security, devex]
-system: halflife
+system: pqc-inventory
 ---
 
 **Status:** Proposed
@@ -15,13 +15,13 @@ The network question is narrow: **would a modern client get a post-quantum key e
 
 ## Decision
 
-**TLS.** Halflife builds its own TLS 1.3 ClientHello that lists a single group in `supported_groups` and leaves `key_share` empty.
+**TLS.** The scanner builds its own TLS 1.3 ClientHello that lists a single group in `supported_groups` and leaves `key_share` empty.
 
 - Under TLS 1.3, a server that supports the group must answer with a **HelloRetryRequest** naming it. One that doesn't answers with a `handshake_failure` alert. Either way it's one round trip, and no 1,216-byte key share has to be generated.
 - Probes cover `X25519MLKEM768` (`0x11EC`), `SecP256r1MLKEM768` (`0x11EB`), `SecP384r1MLKEM1024` (`0x11ED`) and the classical groups. One more probe offers the groups in the order Chrome does, to see which a real browser ends up with.
 - Certificate chain, versions and cipher suites come from normal handshakes: `crypto/tls` for TLS 1.2 and 1.3, zcrypto for TLS 1.0, 1.1 and old ciphers.
 
-**SSH.** After the version banners, the server sends `KEXINIT` before any authentication. It lists every key-exchange method, host key type and cipher the server supports. Halflife reads that one packet and disconnects. `mlkem768x25519-sha256` counts as post-quantum. `sntrup761x25519-sha512` counts as post-quantum hybrid, noted as non-NIST.
+**SSH.** After the version banners, the server sends `KEXINIT` before any authentication. It lists every key-exchange method, host key type and cipher the server supports. The scanner reads that one packet and disconnects. `mlkem768x25519-sha256` counts as post-quantum. `sntrup761x25519-sha512` counts as post-quantum hybrid, noted as non-NIST.
 
 **Manners.** Only listed targets are probed, the rate is limited, and every probe identifies itself in SNI and the SSH banner.
 

@@ -31,7 +31,7 @@ const featured = [
     stack: [],
     meta: undefined,
   })),
-].slice(0, 3);
+].slice(0, 4);
 
 const openRfcs = log.filter((e) => e.data.open);
 const [headStart, lastWord] = [site.headline.replace(/\s*\S+$/, ''), site.headline.match(/\S+$/)?.[0] ?? ''];
@@ -64,7 +64,7 @@ const LOG_LIMIT = 20;
         <h2>Featured</h2>
         <a class="more" href="/solutions">All work →</a>
       </div>
-      <div class="cards">
+      <div class="cards featured">
         {featured.map((f) => <Card {...f} />)}
       </div>
     </section>

@@ -4,7 +4,7 @@ date: 2026-12-15T11:00:00Z
 kind: adr
 summary: Findings are written as a standard CBOM so other tools, auditors and future regulations can read them.
 areas: [security, regtech]
-system: halflife
+system: pqc-inventory
 ---
 
 **Status:** Proposed
@@ -18,7 +18,7 @@ An inventory is only useful if other people and tools can read it: auditors, a v
 - The primary output is a CycloneDX 1.6 BOM, written with the official `cyclonedx-go` library.
 - Each algorithm is one `cryptographic-asset` component with `assetType: algorithm`, carrying `primitive`, `parameterSetIdentifier`, `curve`, `classicalSecurityLevel` and `nistQuantumSecurityLevel`.
 - Certificates, keys and protocols are their own components and point at algorithm components by `bom-ref`. Every place something was seen is an entry in `evidence.occurrences`.
-- Halflife-specific results (quantum status, risk, score, owner) go in `properties` under the `halflife:` prefix, so a tool that doesn't know Halflife still reads a valid CBOM.
+- Scanner-specific results (quantum status, risk, score, owner) go in `properties` under the `pqc-inventory:` prefix, so a tool that doesn't know the scanner still reads a valid CBOM.
 - The internal model mirrors the CBOM closely, so there's no lossy conversion at the end.
 
 ## Not picked
@@ -28,4 +28,4 @@ An inventory is only useful if other people and tools can read it: auditors, a v
 
 ## Consequences
 
-Halflife's output can go straight into CBOMkit's viewer or any CycloneDX-aware tool, and can be merged with CBOMs from other scanners. When the EO 14412 minimum elements are published, adjusting to them should be a mapping change, not a rewrite. The cost is living with the spec's structure, which is more nested than a flat list of findings. The CSV export is the flat view for people who want a spreadsheet.
+The scanner's output can go straight into CBOMkit's viewer or any CycloneDX-aware tool, and can be merged with CBOMs from other scanners. When the EO 14412 minimum elements are published, adjusting to them should be a mapping change, not a rewrite. The cost is living with the spec's structure, which is more nested than a flat list of findings. The CSV export is the flat view for people who want a spreadsheet.

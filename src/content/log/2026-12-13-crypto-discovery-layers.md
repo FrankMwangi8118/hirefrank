@@ -4,7 +4,7 @@ date: 2026-12-13T16:00:00Z
 kind: diagram
 summary: Collectors feed one normalized inventory, a risk engine ranks it, and the result goes to the people who own each system.
 areas: [security, devex]
-system: halflife
+system: pqc-inventory
 ---
 
 ```mermaid

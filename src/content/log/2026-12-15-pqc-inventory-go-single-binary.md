@@ -4,7 +4,7 @@ date: 2026-12-15T10:00:00Z
 kind: adr
 summary: The scanner has to run on servers nobody wants to install a runtime on, so it ships as one file per OS.
 areas: [security, devex]
-system: halflife
+system: pqc-inventory
 ---
 
 **Status:** Proposed
@@ -17,7 +17,7 @@ The tool also does a lot of network work in parallel (thousands of TLS and SSH p
 
 ## Decision
 
-- Write Halflife in Go and ship one statically linked binary per OS and architecture, with `CGO_ENABLED=0`.
+- Write the scanner in Go and ship one statically linked binary per OS and architecture, with `CGO_ENABLED=0`.
 - Use the standard library wherever it covers the job: `crypto/x509`, `encoding/pem`, `crypto/tls` (which speaks `X25519MLKEM768` from Go 1.24), `crypto/mlkem`, `golang.org/x/crypto/ssh` for SSH key parsing.
 - Use `zcrypto` only for legacy TLS that `crypto/tls` refuses on purpose.
 - Rules and policies are embedded in the binary, and can be overridden by files at runtime.

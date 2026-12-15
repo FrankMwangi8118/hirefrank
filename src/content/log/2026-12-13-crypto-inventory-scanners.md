@@ -4,7 +4,7 @@ date: 2026-12-13T13:00:00Z
 kind: note
 summary: What discovery tools actually do, which open-source ones are worth starting with, and the places no scanner reaches.
 areas: [security, devex]
-system: halflife
+system: pqc-inventory
 ---
 
 Every post-quantum plan starts with "build a cryptographic inventory". I went looking for what that means in practice.
@@ -44,4 +44,4 @@ One warning: a lot of new "PQC scanner" packages have appeared on PyPI and GitHu
 
 Those need a questionnaire to the vendor, and the answers belong in the same inventory as everything else, marked as reported rather than observed. An inventory that leaves them out looks more complete than it is.
 
-This is the gap [Halflife](/solutions/halflife) is meant to close: several collectors, one ranked inventory, and room for the things only a vendor can answer.
+This is the gap [a post-quantum crypto inventory](/solutions/pqc-inventory) is meant to close: several collectors, one ranked inventory, and room for the things only a vendor can answer.

@@ -4,7 +4,7 @@ date: 2026-12-15T13:00:00Z
 kind: adr
 summary: The same RSA key is urgent on a public API holding seven-year records and minor on an internal metrics feed. The score has to show that.
 areas: [security, regtech]
-system: halflife
+system: pqc-inventory
 ---
 
 **Status:** Proposed

@@ -1,9 +1,10 @@
 ---
-title: Halflife
+title: Post-quantum crypto inventory
 summary: A cryptographic inventory and post-quantum readiness scanner, written in Go. It finds every place a system uses RSA, elliptic curves or Diffie-Hellman (in code, on disk, on the wire and in the cloud), scores how urgently each one needs replacing, and writes the result as a CycloneDX CBOM.
 areas: [security, regtech, devex]
 status: In design
-order: 9
+featured: true
+order: 3.5
 overview:
   problem: "A large enough quantum computer will break RSA, ECC and Diffie-Hellman. Traffic recorded today can be decrypted then, and replacing cryptography across a company takes years. Most teams can't even say where their RSA keys are, let alone which ones protect data that has to stay secret for a decade."
   solution: One static Go binary that scans source code, files, TLS and SSH endpoints and cloud key stores, classifies each finding by what a quantum computer does to it, ranks it by how long the protected data has to stay secret, and outputs a standard inventory (CycloneDX 1.6 CBOM), an HTML report and a CI exit code.
@@ -31,20 +32,20 @@ Three things make that a problem today rather than in ten years:
 - **Migrations are slow.** Replacing the cryptography in apps, PKI, HSMs and vendor products takes 5 to 10 years in a large company.
 - **The deadlines are set.** NIST finalized [IR 8547](https://csrc.nist.gov/pubs/ir/8547/final), its transition guide, in October 2026. US Executive Order 14412 gives federal high-value systems until 2030 for post-quantum key establishment and 2031 for signatures. The UK NCSC wants discovery and a migration plan done by 2028.
 
-Every one of those plans starts with the same step: **find out where your cryptography is.** That is what Halflife does.
+Every one of those plans starts with the same step: **find out where your cryptography is.** That is what this scanner does.
 
 ## One scan, end to end
 
 A payments company wants to know where it stands. On a build server, someone runs:
 
 ```bash
-halflife scan \
+pqc-inventory scan \
   --code ./services \
   --files /etc/ssl /etc/nginx \
   --tls @endpoints.txt \
   --ssh @hosts.txt \
   --context context.yaml \
-  --out ./halflife-report
+  --out ./pqc-report
 ```
 
 `context.yaml` is where people add what scanners can't see: who owns each system, how long its data must stay secret, and whether it faces the internet.
@@ -79,7 +80,7 @@ payments-api.example.com:443                          risk: HIGH (100)
 
 ## What it looks at
 
-No single method finds everything, so Halflife runs several collectors and merges their findings.
+No single method finds everything, so the scanner runs several collectors and merges their findings.
 
 | Collector | Looks at | Finds |
 |---|---|---|
@@ -125,11 +126,11 @@ Findings in `test/`, `tests/`, `*_test.go`, `*.spec.ts`, `fixtures/` and `exampl
 
 Network scanning has to answer one question precisely: **would a modern client get a post-quantum key exchange from this server?**
 
-**TLS.** Halflife sends its own ClientHello that lists only one group, `X25519MLKEM768` (code point `0x11EC`), in `supported_groups`, with an empty `key_share`. Under TLS 1.3 rules, a server that supports the group must answer with a HelloRetryRequest naming it. One that doesn't sends a `handshake_failure` alert. That gives a clean yes or no without completing a handshake or generating a 1,216-byte key share. The same probe, repeated with `SecP256r1MLKEM768` (`0x11EB`), `SecP384r1MLKEM1024` (`0x11ED`) and the classical groups, shows what each server accepts. A second probe offers the groups the way Chrome does, to see which one a real browser ends up with.
+**TLS.** The scanner sends its own ClientHello that lists only one group, `X25519MLKEM768` (code point `0x11EC`), in `supported_groups`, with an empty `key_share`. Under TLS 1.3 rules, a server that supports the group must answer with a HelloRetryRequest naming it. One that doesn't sends a `handshake_failure` alert. That gives a clean yes or no without completing a handshake or generating a 1,216-byte key share. The same probe, repeated with `SecP256r1MLKEM768` (`0x11EB`), `SecP384r1MLKEM1024` (`0x11ED`) and the classical groups, shows what each server accepts. A second probe offers the groups the way Chrome does, to see which one a real browser ends up with.
 
 The certificate chain, protocol versions and cipher suites come from ordinary handshakes. Go's `crypto/tls` handles TLS 1.2 and 1.3; zcrypto handles TLS 1.0, 1.1 and the old ciphers that `crypto/tls` refuses.
 
-**SSH.** Right after the version banners, before any authentication, an SSH server sends a `KEXINIT` message listing every key-exchange method, host key type and cipher it supports. Halflife reads that one packet and hangs up. `mlkem768x25519-sha256` is post-quantum (OpenSSH has made it the default since 10.0). `sntrup761x25519-sha512` is a hybrid too, but uses NTRU Prime rather than a NIST algorithm. `curve25519-sha256`, `ecdh-sha2-*` and `diffie-hellman-group*` are classical.
+**SSH.** Right after the version banners, before any authentication, an SSH server sends a `KEXINIT` message listing every key-exchange method, host key type and cipher it supports. The scanner reads that one packet and hangs up. `mlkem768x25519-sha256` is post-quantum (OpenSSH has made it the default since 10.0). `sntrup761x25519-sha512` is a hybrid too, but uses NTRU Prime rather than a NIST algorithm. `curve25519-sha256`, `ecdh-sha2-*` and `diffie-hellman-group*` are classical.
 
 Network probes are rate-limited, only go to targets listed explicitly, and identify themselves in the TLS SNI and the SSH banner, so whoever watches the network can tell what they are.
 
@@ -199,9 +200,9 @@ The output follows [CycloneDX 1.6](https://cyclonedx.org/capabilities/cbom/). Ea
     ]
   },
   "properties": [
-    { "name": "halflife:quantum", "value": "vulnerable" },
-    { "name": "halflife:risk", "value": "high" },
-    { "name": "halflife:score", "value": "100" }
+    { "name": "pqc-inventory:quantum", "value": "vulnerable" },
+    { "name": "pqc-inventory:risk", "value": "high" },
+    { "name": "pqc-inventory:score", "value": "100" }
   ]
 }
 ```
@@ -260,7 +261,7 @@ erDiagram
   }
 ```
 
-Correlation is where an inventory stops being a pile of findings. The same certificate shows up in a repo, on three load balancers and in a key vault. Halflife matches them by the SHA-256 fingerprint of the public key, so it's one asset with four locations, and replacing it closes four findings at once.
+Correlation is where an inventory stops being a pile of findings. The same certificate shows up in a repo, on three load balancers and in a key vault. The scanner matches them by the SHA-256 fingerprint of the public key, so it's one asset with four locations, and replacing it closes four findings at once.
 
 ### Policy as code
 
@@ -293,20 +294,20 @@ An inventory like this is a map of every weak point in a company, so it's built 
 
 ## What it can't see
 
-Some things no scanner reaches: HSM firmware, smart cards, IoT and OT devices, payment terminals, and SaaS providers. For those, Halflife imports answers from a vendor questionnaire ("which key exchange do you use, and when will you ship ML-KEM?") into the same inventory. That way they're listed alongside everything else, marked `source: vendor`, and visible as unknowns rather than quietly missing.
+Some things no scanner reaches: HSM firmware, smart cards, IoT and OT devices, payment terminals, and SaaS providers. For those, the scanner imports answers from a vendor questionnaire ("which key exchange do you use, and when will you ship ML-KEM?") into the same inventory. That way they're listed alongside everything else, marked `source: vendor`, and visible as unknowns rather than quietly missing.
 
 ## Roadmap
 
 1. **CLI (next).** Code, dependency, file, TLS and SSH scanners. Classifier, scoring, CBOM, HTML and CSV report, CI exit codes. Tested against local servers on OpenSSL 3.0 and 3.5 and OpenSSH 9 and 10.
-2. **Central inventory.** `halflife serve` with Postgres, ingest from CLI runs, correlation, owners from context files or a CMDB, a dashboard, and tickets to owners.
+2. **Central inventory.** `pqc-inventory serve` with Postgres, ingest from CLI runs, correlation, owners from context files or a CMDB, a dashboard, and tickets to owners.
 3. **Continuous.** A lightweight agent for hosts, cloud collectors, embedded OPA policies with deadlines, and trend tracking.
 4. **Remediation helpers.** Config snippets for enabling hybrid TLS in nginx, HAProxy, Go, Java and Node, and certificate rotation plans.
 
 ## Code layout
 
 ```text
-halflife/
-├── cmd/halflife/          # CLI: scan, report, serve (phase 2)
+pqc-inventory/
+├── cmd/pqc-inventory/          # CLI: scan, report, serve (phase 2)
 ├── internal/
 │   ├── model/             # Finding, Asset, Algorithm
 │   ├── classify/          # algorithm → quantum status, classical flags

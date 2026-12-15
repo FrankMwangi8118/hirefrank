@@ -4,7 +4,7 @@ date: 2026-12-13T19:00:00Z
 kind: note
 summary: One hash function, one tool, eight years. Every reason it took so long will show up again in the PQC migration.
 areas: [security, devex]
-system: halflife
+system: pqc-inventory
 ---
 
 On 3 December 2026 GitHub opened a public preview of SHA-256 repositories. You choose SHA-1 or SHA-256 when you create a repository, and you can't change it afterwards. Commit IDs go from 40 hex characters to 64:
@@ -41,4 +41,4 @@ That's one hash function in one tool, and it took most of a decade. What held it
 ## Two things to take away
 
 1. **SHA-256 commit IDs don't make signed commits quantum-safe.** Signing commits with GPG or SSH keys (RSA, ECDSA, Ed25519) still relies on public-key cryptography, and that's still in Shor's path. It's a separate migration.
-2. **Hard-coded lengths and algorithm names are findable.** They're patterns in code, so a scanner can flag them. That's now a rule in [Halflife](/solutions/halflife): `sha1-length-assumption`.
+2. **Hard-coded lengths and algorithm names are findable.** They're patterns in code, so a scanner can flag them. That's now a rule in [a post-quantum crypto inventory](/solutions/pqc-inventory): `sha1-length-assumption`.

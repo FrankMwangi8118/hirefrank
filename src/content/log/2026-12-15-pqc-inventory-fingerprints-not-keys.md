@@ -4,7 +4,7 @@ date: 2026-12-15T12:00:00Z
 kind: adr
 summary: A private key found on disk becomes its type, size, path and public-key fingerprint. The key itself never enters the report.
 areas: [security]
-system: halflife
+system: pqc-inventory
 ---
 
 **Status:** Proposed
@@ -17,7 +17,7 @@ The same certificate or key also shows up in many places, and correlating those 
 
 ## Decision
 
-- From any key or certificate, Halflife records the algorithm, size or curve, file path, permissions, whether it's encrypted, and the **SHA-256 fingerprint of the public key** (SubjectPublicKeyInfo).
+- From any key or certificate, the scanner records the algorithm, size or curve, file path, permissions, whether it's encrypted, and the **SHA-256 fingerprint of the public key** (SubjectPublicKeyInfo).
 - Private keys are parsed only far enough to derive the public key, in memory. The private bytes are never written, logged or sent.
 - An unencrypted private key in a repository, or readable by everyone on a host, is its own `critical` finding.
 - Collectors use read-only access everywhere: list and describe permissions in the cloud, and no authentication against TLS or SSH servers.

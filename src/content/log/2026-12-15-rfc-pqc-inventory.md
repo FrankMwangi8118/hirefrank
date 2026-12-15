@@ -1,10 +1,10 @@
 ---
-title: "Halflife: find every RSA and ECC key before a quantum computer does"
+title: "Post-quantum crypto inventory: find every RSA and ECC key before a quantum computer does"
 date: 2026-12-15T09:00:00Z
 kind: rfc
 summary: A Go CLI that inventories cryptography across code, files, TLS, SSH and cloud, ranks it by how long it has to stay safe, and writes a CycloneDX CBOM.
 areas: [security, regtech, devex]
-system: halflife
+system: pqc-inventory
 open: true
 ---
 
@@ -16,10 +16,10 @@ An RSA-2048 key protecting seven years of KYC records on a public API and one pr
 
 ## Proposal
 
-A single Go binary, `halflife`, with one command:
+A single Go binary, `pqc-inventory`, with one command:
 
 ```bash
-halflife scan --code ./src --files /etc/ssl --tls @endpoints.txt --ssh @hosts.txt \
+pqc-inventory scan --code ./src --files /etc/ssl --tls @endpoints.txt --ssh @hosts.txt \
   --context context.yaml --out ./report --fail-on high
 ```
 
@@ -28,11 +28,11 @@ halflife scan --code ./src --files /etc/ssl --tls @endpoints.txt --ssh @hosts.tx
 - **Scoring:** `100 × quantum_weight × min(1, (shelf_life + migration_years) / years_to_crqc) × exposure`, using a context file that says how long each system's data must stay secret and whether it faces the internet.
 - **Output:** a CycloneDX 1.6 CBOM, an HTML report, a CSV, and an exit code for CI.
 
-The full design is on the [Halflife page](/solutions/halflife). The first decisions are written down as ADRs on this branch.
+The full design is on the [project page](/solutions/pqc-inventory). The first decisions are written down as ADRs on this branch.
 
 ## Not in scope (yet)
 
-- Fixing anything. Halflife tells you what to change and roughly how, but it doesn't change configs.
+- Fixing anything. The scanner tells you what to change and roughly how, but it doesn't change configs.
 - Passive network capture. It's valuable but needs a tap and privileges, so it's a later collector.
 - Breaking or testing post-quantum implementations themselves.
 
@@ -43,6 +43,5 @@ The full design is on the [Halflife page](/solutions/halflife). The first decisi
 - **Regex or parsers for code.** Regex rules are fast, portable and cgo-free, but produce false positives. Tree-sitter is precise, but needs cgo and breaks the single static binary. Is a "fast mode" plus an optional precise mode worth the complexity?
 - **Correlation without a server.** Fingerprint matching across collectors works within one run. Is merging several runs' CBOMs offline enough for phase 1, or does it need a store from day one?
 - **Vendor answers.** What's the smallest questionnaire that still gets useful answers about HSMs, terminals and SaaS?
-- **Name.** Halflife, because every key has one. Too cute?
 
 Tell me where this breaks.

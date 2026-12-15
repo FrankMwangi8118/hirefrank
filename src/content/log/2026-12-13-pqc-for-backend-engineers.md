@@ -4,7 +4,7 @@ date: 2026-12-13T09:00:00Z
 kind: post
 summary: Nothing is broken yet, but the clock started years ago. What actually changes, what stays the same, and where to start.
 areas: [security, fintech, regtech]
-system: halflife
+system: pqc-inventory
 ---
 
 I spent a weekend going through post-quantum cryptography properly: the standards, the deadlines, what's already deployed and what a migration actually involves. These are the notes I wish I'd had at the start, written for someone who builds backends, not for a cryptographer.
@@ -141,4 +141,4 @@ For a fintech, the priority list looks roughly like this:
 
 Step 2 is where everyone stalls, because nobody has the list. The open-source tools each cover one slice. [CBOMkit](https://github.com/cbomkit) reads source code, [pqcscan](https://github.com/anvilsecure/pqcscan) probes TLS and SSH, and testssl.sh and ssh-audit cover the rest of the wire. Turning their output into one ranked list is left to you.
 
-So I'm designing [Halflife](/solutions/halflife): one Go binary that scans code, files, TLS, SSH and cloud key stores, ranks each finding by how long the data it protects has to stay secret, and writes a standard CycloneDX CBOM. The [RFC is open](/log/2026-12-15-rfc-halflife). Tell me where it breaks.
+So I'm designing [a post-quantum crypto inventory](/solutions/pqc-inventory): one Go binary that scans code, files, TLS, SSH and cloud key stores, ranks each finding by how long the data it protects has to stay secret, and writes a standard CycloneDX CBOM. The [RFC is open](/log/2026-12-15-rfc-halflife). Tell me where it breaks.
