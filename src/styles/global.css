@@ -39,7 +39,16 @@ a:hover { color: #fff; }
   display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
   gap: 16px; min-height: 72px; border-bottom: 1px solid var(--line);
 }
-.site-name { font-weight: 600; letter-spacing: -0.01em; }
+.site-name { display: flex; flex-direction: column; gap: 2px; }
+.site-name span { font-size: 16px; font-weight: 600; letter-spacing: -0.01em; }
+.site-name small { font-size: 12px; color: var(--faint); }
+.header-right { display: flex; align-items: center; gap: 28px; }
+.header-divider { width: 1px; height: 20px; background: var(--line-2); }
+.search-icon {
+  width: 40px; height: 40px; display: grid; place-items: center; border-radius: 8px;
+  border: 1px solid var(--line-2); background: #111413; color: var(--text-2); cursor: pointer;
+}
+.search-icon:hover { color: var(--text); border-color: #3a413e; }
 .site-nav { display: flex; flex-wrap: wrap; gap: 28px; font-size: 14px; }
 .site-nav a { color: var(--muted); padding-bottom: 4px; border-bottom: 2px solid transparent; }
 .site-nav a:hover { color: var(--text); }
@@ -224,8 +233,9 @@ dialog.search::backdrop { background: rgba(0, 0, 0, 0.6); }
 /* Phone: the menu becomes one scrollable row under the name */
 @media (max-width: 720px) {
   .site-header { padding: 12px 0; }
-  .site-nav { order: 3; width: 100%; flex-wrap: nowrap; overflow-x: auto; gap: 22px; scrollbar-width: none; white-space: nowrap; }
-  .search-btn kbd { display: none; }
+  .header-right { display: contents; }
+  .header-divider { display: none; }
+  .site-nav { order: 3; width: 100%; flex-wrap: nowrap; overflow-x: auto; gap: 24px; scrollbar-width: none; white-space: nowrap; }
 }
 
 /* Solution pages: layers from the short version down to the details */
@@ -269,3 +279,4 @@ dialog.search::backdrop { background: rgba(0, 0, 0, 0.6); }
 .hire-open li::before { content: '✓'; color: var(--accent); margin-right: 8px; }
 .hire-open.stacked { flex-direction: column; margin: 0; }
 @media (max-width: 720px) { .hire-band { padding: 24px; } .hire-band-actions { justify-content: flex-start; } }
+@media (max-width: 480px) { .site-name small { display: none; } .hire-cta { padding: 0 12px; } }

@@ -1,0 +1,31 @@
+---
+import Base from '../layouts/Base.astro';
+import LogList from '../components/LogList.astro';
+import { getLog } from '../lib/content';
+
+// Writing = finished posts, rough notes, proposals (RFCs) and dropped ideas. Decisions have their own page.
+const kinds = ['post', 'note', 'rfc', 'dropped'];
+const log = (await getLog()).filter((e) => kinds.includes(e.data.kind));
+const count = (k: string[]) => log.filter((e) => k.includes(e.data.kind)).length;
+const filters = [
+  { href: '/writing', label: 'All', n: log.length, current: true },
+  { href: '/blog', label: 'Posts', n: count(['post']) },
+  { href: '/btw', label: 'Notes', n: count(['note']) },
+  { href: '/proposals', label: 'Proposals', n: count(['rfc', 'dropped']) },
+].filter((f) => f.n > 0);
+---
+<Base title="Writing" description="Posts, rough notes and proposals.">
+  <header class="page-head">
+    <p class="eyebrow">Writing</p>
+    <h1>Posts, notes and proposals</h1>
+    <p class="lede">Finished posts, half-formed notes, and RFCs for things I'm thinking of building. Some are open for comment.</p>
+  </header>
+  <div style="padding-bottom: 80px">
+    <div class="log-head" style="padding-bottom: 16px">
+      <nav class="filters" aria-label="Filter writing">
+        {filters.map((f) => <a href={f.href} aria-current={f.current ? 'page' : undefined}>{f.label} · {f.n}</a>)}
+      </nav>
+    </div>
+    {log.length > 0 ? <LogList entries={log} legend={false} /> : <p style="color: var(--muted)">Nothing here yet.</p>}
+  </div>
+</Base>

@@ -1,7 +1,6 @@
 ---
 import '../styles/global.css';
-import { site, nav as allNav } from '../config/site';
-import { getLog } from '../lib/content';
+import { site, nav } from '../config/site';
 
 interface Props {
   title?: string;
@@ -10,10 +9,7 @@ interface Props {
 const { title, description = site.description } = Astro.props;
 const pageTitle = title ? `${title} · ${site.name}` : site.title;
 const path = Astro.url.pathname.replace(/\/$/, '') || '/';
-const hasPosts = (await getLog()).some((e) => e.data.kind === 'post');
-const nav = allNav.filter((n) => n.href !== '/blog' || hasPosts);
-const isCurrent = (href: string) =>
-  href === '/' ? path === '/' || path.startsWith('/log') || path.startsWith('/areas') : path.startsWith(href);
+const isCurrent = (match: string[]) => match.some((m) => path === m || path.startsWith(`${m}/`));
 ---
 <!doctype html>
 <html lang="en">
@@ -32,17 +28,21 @@ const isCurrent = (href: string) =>
   <body>
     <div class="wrap">
       <header class="site-header">
-        <a href="/" class="site-name">{site.name}</a>
-        <nav class="site-nav" aria-label="Main">
-          {nav.map((n) => <a href={n.href} aria-current={isCurrent(n.href) ? 'page' : undefined}>{n.label}</a>)}
-        </nav>
-        <div class="header-actions">
-        <button class="search-btn" type="button" data-open-search aria-keyshortcuts="Meta+K Control+K">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg>
-          Search
-          <kbd>⌘K</kbd>
-        </button>
-        <a class="hire-cta" href="/hire">Hire me</a>
+        <a href="/" class="site-name" aria-label={`${site.name}, home`}>
+          <span>{site.name}</span>
+          <small>{site.role}</small>
+        </a>
+        <div class="header-right">
+          <nav class="site-nav" aria-label="Main">
+            {nav.map((n) => <a href={n.href} aria-current={isCurrent(n.match) ? 'page' : undefined}>{n.label}</a>)}
+          </nav>
+          <span class="header-divider" aria-hidden="true"></span>
+          <div class="header-actions">
+            <button class="search-icon" type="button" data-open-search aria-label="Search (⌘K)" title="Search (⌘K)" aria-keyshortcuts="Meta+K Control+K">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg>
+            </button>
+            <a class="hire-cta" href="/hire">Hire me</a>
+          </div>
         </div>
       </header>
 

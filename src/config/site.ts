@@ -3,6 +3,8 @@
 
 export const site = {
   name: 'Frank Mwangi',
+  // Shown under your name in the header.
+  role: 'Backend engineer · fintech & compliance',
   title: 'Frank Mwangi: systems, decisions and notes',
   description:
     'Francis (Frank) Mwangi: backend engineer for fintech, distributed systems and AI-driven compliance. Systems, architecture decisions and notes.',
@@ -42,13 +44,12 @@ export const kinds = {
 export type Kind = keyof typeof kinds;
 export const kindIds = Object.keys(kinds) as [Kind, ...Kind[]];
 
-// The menu. Blog only shows once there is at least one post (kind: post).
+// The menu. Your name links home. `match` lists the other paths that light up each item.
 export const nav = [
-  { href: '/', label: 'Home' },
-  { href: '/blog', label: 'Blog' },
-  { href: '/solutions', label: 'Solutions' },
-  { href: '/btw', label: 'BTW' },
-  { href: '/about', label: 'About' },
+  { href: '/solutions', label: 'Work', match: ['/solutions'] },
+  { href: '/decisions', label: 'Decisions', match: ['/decisions'] },
+  { href: '/writing', label: 'Writing', match: ['/writing', '/blog', '/btw', '/proposals'] },
+  { href: '/about', label: 'About', match: ['/about'] },
 ];
 
 // The "Hire me" section: the band on the home page and the /hire page.
