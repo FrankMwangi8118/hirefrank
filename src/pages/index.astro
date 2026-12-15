@@ -1,6 +1,7 @@
 ---
 import Base from '../layouts/Base.astro';
 import Card from '../components/Card.astro';
+import HireBand from '../components/HireBand.astro';
 import LogList from '../components/LogList.astro';
 import { site, areas } from '../config/site';
 import { getLog, getSystems, countByKind } from '../lib/content';
@@ -68,6 +69,8 @@ const LOG_LIMIT = 20;
       </div>
     </section>
   )}
+
+  <HireBand />
 
   <section id="log" class="log-layout">
     <div class="log-main">

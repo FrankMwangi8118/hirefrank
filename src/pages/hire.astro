@@ -1,0 +1,60 @@
+---
+import Base from '../layouts/Base.astro';
+import { hire, site } from '../config/site';
+---
+<Base title="Hire me" description={hire.intro}>
+  <header class="page-head">
+    <p class="eyebrow" style="color: var(--accent)">{hire.available ? 'Available for work' : 'Not taking new work right now'}</p>
+    <h1>{hire.headline}</h1>
+    <p class="lede">{hire.intro}</p>
+    <div style="display: flex; flex-wrap: wrap; gap: 12px; margin-top: 28px">
+      <a class="btn primary" href={site.links.email}>Email me</a>
+      <a class="btn" href={site.links.github}>GitHub</a>
+    </div>
+  </header>
+
+  <section style="padding-bottom: 56px">
+    <div class="section-head"><h2>What I can help with</h2></div>
+    <div class="cards">
+      {hire.services.map((s) => (
+        <a class="card" href={s.proof}>
+          <span class="card-title" style="font-size: 18px">{s.title}</span>
+          <span class="card-text">{s.text}</span>
+          <span class="card-foot"><span class="card-meta" style="color: var(--accent)">See the work →</span></span>
+        </a>
+      ))}
+    </div>
+  </section>
+
+  <section class="two-col" style="padding-bottom: 80px">
+    <div class="main prose">
+      <h2 style="margin-top: 0">How I work</h2>
+      <p>
+        I start from the failure modes. Before writing code I want to know what happens when a provider times out, an
+        event is delivered twice, or a rule reads a field nobody sent, because in payments and compliance those cases are
+        the product.
+      </p>
+      <p>
+        I write decisions down. Every system on this site comes with the decision records behind it: the context, what I
+        chose, what I didn't, and what it cost. You get the same on any project we do together.
+      </p>
+      <p>
+        The best way to judge my work is to read it. Start with <a href="/solutions/countersign">Countersign</a> or the{' '}
+        <a href="/solutions/screening-and-cra">screening and risk service</a>, then the decisions behind them.
+      </p>
+    </div>
+    <aside class="side">
+      <div class="panel">
+        <p class="eyebrow">Open to</p>
+        <ul class="hire-open stacked">
+          {hire.openTo.map((o) => <li>{o}</li>)}
+        </ul>
+      </div>
+      <div class="panel">
+        <p class="eyebrow">Get in touch</p>
+        <p style="margin: 0 0 12px">The fastest way is email. Tell me what you're building and where it hurts.</p>
+        <a class="go" href={site.links.email}>{site.links.email.replace('mailto:', '')}</a>
+      </div>
+    </aside>
+  </section>
+</Base>

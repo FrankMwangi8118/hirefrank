@@ -1,0 +1,16 @@
+---
+import { hire, site } from '../config/site';
+---
+<section class="hire-band" aria-labelledby="hire-band-title">
+  <div class="hire-band-text">
+    <p class="eyebrow" style="color: var(--accent)">{hire.available ? 'Available for work' : 'Not taking new work right now'}</p>
+    <h2 id="hire-band-title">{hire.headline}</h2>
+    <ul class="hire-open">
+      {hire.openTo.map((o) => <li>{o}</li>)}
+    </ul>
+  </div>
+  <div class="hire-band-actions">
+    <a class="btn primary" href={site.links.email}>Email me</a>
+    <a class="btn" href="/hire">How I can help →</a>
+  </div>
+</section>

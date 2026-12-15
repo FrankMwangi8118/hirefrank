@@ -50,3 +50,36 @@ export const nav = [
   { href: '/btw', label: 'BTW' },
   { href: '/about', label: 'About' },
 ];
+
+// The "Hire me" section: the band on the home page and the /hire page.
+// Set available to false to show "Not taking new work right now" instead.
+export const hire = {
+  available: true,
+  headline: 'Building payments, compliance or agent infrastructure? I can help.',
+  intro:
+    'I design and build the backend systems that move money and keep it compliant: payment and remittance rails, KYC and AML pipelines, and the controls that let AI agents act safely. I work mostly in Java, Go and Python.',
+  // What you're open to. Edit freely.
+  openTo: ['Full-time backend or platform roles', 'Contract and consulting work', 'Remote, or on-site in Nairobi'],
+  services: [
+    {
+      title: 'Payments and remittance backends',
+      text: 'Provider integrations, mobile money, orchestration and failover, wallets and ledgers that never double-charge.',
+      proof: '/solutions/payfuse',
+    },
+    {
+      title: 'KYC, AML and risk scoring',
+      text: 'Identity verification flows, sanctions and PEP screening, and risk models you can explain to an auditor.',
+      proof: '/solutions/screening-and-cra',
+    },
+    {
+      title: 'Human-in-the-loop controls for AI agents',
+      text: 'Policy-driven approvals, signed receipts and audit trails for agents that touch money or accounts.',
+      proof: '/solutions/countersign',
+    },
+    {
+      title: 'Architecture reviews',
+      text: 'A second pair of eyes on a design before it ships: failure modes, data integrity and what happens under load.',
+      proof: '/decisions',
+    },
+  ],
+};

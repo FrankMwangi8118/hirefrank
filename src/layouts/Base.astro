@@ -36,11 +36,14 @@ const isCurrent = (href: string) =>
         <nav class="site-nav" aria-label="Main">
           {nav.map((n) => <a href={n.href} aria-current={isCurrent(n.href) ? 'page' : undefined}>{n.label}</a>)}
         </nav>
+        <div class="header-actions">
         <button class="search-btn" type="button" data-open-search aria-keyshortcuts="Meta+K Control+K">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg>
           Search
           <kbd>⌘K</kbd>
         </button>
+        <a class="hire-cta" href="/hire">Hire me</a>
+        </div>
       </header>
 
       <main>
