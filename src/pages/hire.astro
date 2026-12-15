@@ -2,13 +2,15 @@
 import Base from '../layouts/Base.astro';
 import { hire, site } from '../config/site';
 ---
-<Base title="Hire me" description={hire.intro}>
+<Base title="Hire me" description={hire.intro} image="/og/hire.png">
   <header class="page-head">
     <p class="eyebrow" style="color: var(--accent)">{hire.available ? 'Available for work' : 'Not taking new work right now'}</p>
     <h1>{hire.headline}</h1>
     <p class="lede">{hire.intro}</p>
     <div style="display: flex; flex-wrap: wrap; gap: 12px; margin-top: 28px">
       <a class="btn primary" href={site.links.email}>Email me</a>
+      <a class="btn" href="/cv">CV</a>
+      {site.links.linkedin && <a class="btn" href={site.links.linkedin}>LinkedIn</a>}
       <a class="btn" href={site.links.github}>GitHub</a>
     </div>
   </header>
@@ -54,6 +56,7 @@ import { hire, site } from '../config/site';
         <p class="eyebrow">Get in touch</p>
         <p style="margin: 0 0 12px">The fastest way is email. Tell me what you're building and where it hurts.</p>
         <a class="go" href={site.links.email}>{site.links.email.replace('mailto:', '')}</a>
+        <p style="margin: 16px 0 0"><a href="/cv">Read my CV</a> or <a href="/Frank-Mwangi-CV.pdf" download>download it as a PDF</a>.</p>
       </div>
     </aside>
   </section>

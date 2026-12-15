@@ -35,6 +35,6 @@ import { site, areas } from '../config/site';
     </p>
 
     <h2>Get in touch</h2>
-    <p>I'm open to new work. See <a href="/hire">how I can help</a>, or <a href={site.links.email}>email me</a> directly. I'm also on <a href={site.links.github}>GitHub</a>.</p>
+    <p>I'm open to new work. See <a href="/hire">how I can help</a>, or <a href={site.links.email}>email me</a> directly. My <a href="/cv">CV</a> is here, and I'm on <a href={site.links.github}>GitHub</a>{site.links.linkedin && <> and <a href={site.links.linkedin}>LinkedIn</a></>}.</p>
   </div>
 </Base>

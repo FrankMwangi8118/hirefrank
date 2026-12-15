@@ -25,7 +25,7 @@ const sections = [
 ].filter(Boolean) as { id: string; label: string; hint: string }[];
 const n = (id: string) => sections.findIndex((s) => s.id === id) + 1;
 ---
-<Base title={d.title} description={d.summary}>
+<Base title={d.title} description={d.summary} image={`/og/solutions/${system.id}.png`}>
   <header class="page-head">
     <p class="eyebrow" style="color: var(--accent)">Solution{d.status && ` · ${d.status}`}</p>
     <h1>{d.title}</h1>

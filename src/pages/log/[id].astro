@@ -19,7 +19,7 @@ const k = kinds[d.kind];
 const system = d.system ? (await getSystems()).find((s) => s.id === d.system) : undefined;
 const siblings = d.system ? (await getLog()).filter((e) => e.data.system === d.system) : [];
 ---
-<Base title={d.title} description={d.summary}>
+<Base title={d.title} description={d.summary} image={`/og/log/${entry.id}.png`} type="article">
   <header class="page-head">
     <p class="eyebrow" style={`color: ${k.color}`}>{k.label}{d.open && ' · Open for comment'}</p>
     <h1>{d.title}</h1>
