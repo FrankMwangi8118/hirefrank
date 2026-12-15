@@ -4,7 +4,7 @@ date: 2026-12-11T13:00:00Z
 kind: adr
 summary: Anyone can check later that no decision was changed or deleted.
 areas: [agents, regtech]
-system: agent-hip
+system: countersign
 ---
 
 **Status:** Accepted

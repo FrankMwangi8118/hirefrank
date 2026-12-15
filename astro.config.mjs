@@ -39,6 +39,7 @@ export default defineConfig({
     '/systems': '/solutions',
     '/systems/[id]': '/solutions/[id]',
     '/notes': '/btw',
+    '/solutions/agent-hip': '/solutions/countersign',
   },
   // TODO: set this to your real domain (used for RSS + canonical URLs)
   site: 'https://hirefrank.vercel.app',

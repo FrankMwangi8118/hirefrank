@@ -16,9 +16,9 @@ African payment providers go down, and each one has its own API, phone number fo
 ## Decision
 
 - Every provider sits behind the same adapter contract in `@payfuse/core`.
-- A router picks a provider by priority, round-robin or cost.
-- A circuit breaker marks unhealthy providers and skips them.
-- Retries use exponential backoff with jitter.
+- A router picks a provider by priority or round-robin, skipping any whose circuit is open. Cost-based routing is reserved in the config and not built yet.
+- A per-provider circuit breaker opens after 3 failures in 60 s and lets traffic back in after 30 s.
+- Retryable errors are retried on the same provider with exponential backoff and full jitter before failing over. Fatal errors, such as bad credentials, are thrown at once.
 - A webhook normalizer turns every provider's events into one format.
 
 ## Consequences

@@ -4,7 +4,7 @@ date: 2026-12-11T12:00:00Z
 kind: adr
 summary: Companies describe when a person must step in. They never write code.
 areas: [agents]
-system: agent-hip
+system: countersign
 ---
 
 **Status:** Accepted
@@ -36,4 +36,4 @@ rules:
 ## Consequences
 
 - Rules are validated in full before they're saved, and every problem is reported at once.
-- agent-hip adds facts callers can't fake, such as `agent.verified` and `owner.roles`, so rules can rely on them.
+- Countersign adds facts callers can't fake, such as `agent.verified` and `owner.roles`, so rules can rely on them.

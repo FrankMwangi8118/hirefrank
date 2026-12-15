@@ -4,7 +4,7 @@ date: 2026-12-11T10:00:00Z
 kind: adr
 summary: An approval for one payout can't be reused for a different one.
 areas: [agents, fintech]
-system: agent-hip
+system: countersign
 ---
 
 **Status:** Accepted

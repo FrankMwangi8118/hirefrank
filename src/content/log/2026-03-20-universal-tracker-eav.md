@@ -15,8 +15,8 @@ Trackers, CRMs, inventories and registries all look alike underneath: records, f
 
 ## Decision
 
-Use the Entity–Attribute–Value pattern with typed storage. Modules, collections and fields are defined at runtime; the platform handles storage, validation, dynamic views and an aggregation engine, with some of the heavy lifting in PL/pgSQL.
+Use the Entity–Attribute–Value pattern, with typed value columns. Trackers, field definitions, validation rules, views and automations are all rows. Each entry's values live in one `field_value` table with `value_text`, `value_number DECIMAL(15,4)`, `value_boolean`, `value_date` and `value_json` columns, one value per field per entry. Each field type writes to exactly one column.
 
 ## Consequences
 
-New use cases need no code. Because the data is generic, the platform itself provides validation, views and aggregation.
+New use cases need no migration and no code. Sorting and aggregation still run natively, because numbers are `DECIMAL`s and dates are `TIMESTAMPTZ`s rather than strings. The cost is joins: filtering on several fields means several joins against `field_value`.

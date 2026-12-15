@@ -4,7 +4,7 @@ date: 2026-12-11T11:00:00Z
 kind: adr
 summary: A rule that can't be evaluated never lets an action through.
 areas: [agents, fintech]
-system: agent-hip
+system: countersign
 ---
 
 **Status:** Accepted
