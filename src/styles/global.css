@@ -351,3 +351,7 @@ dialog.search::backdrop { background: rgba(0, 0, 0, 0.6); }
   .cv-contact { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0 12px; max-width: 360px; font-size: 9pt; }
 }
 @media print { .cv-sys-stack { display: none !important; } .cv-sys .cv-item-head { margin-bottom: 0; } }
+
+/* CV page: the PDF itself, shown as a page */
+.cv-sheet { display: block; border: 1px solid var(--line, #e2e2e2); border-radius: 6px; overflow: hidden; box-shadow: 0 2px 16px rgba(0,0,0,.06); background: #fff; }
+.cv-sheet img { display: block; width: 100%; height: auto; }

@@ -1,90 +1,15 @@
 ---
 import Base from '../layouts/Base.astro';
-import { site, cv, areas, hire } from '../config/site';
-import { getSystems, getLog } from '../lib/content';
-
-const systems = await getSystems();
-const log = await getLog();
-const byId = new Map(systems.map((s) => [s.id, s]));
-const selected = cv.selected.map((id) => byId.get(id)).filter((s) => s !== undefined);
-const decisionCount = log.filter((e) => e.data.kind === 'adr').length;
-const email = site.links.email.replace('mailto:', '');
-const siteHost = new URL(Astro.site!).host;
+import { site, cv } from '../config/site';
 ---
 <Base title="CV" description={`${site.name}: ${site.role}. CV.`} image="/og/cv.png">
   <div class="cv">
     <div class="cv-actions">
       <a class="btn primary" href={cv.pdf} download>Download PDF</a>
-      <button class="btn" type="button" onclick="window.print()">Print</button>
-      <a class="btn" href="/hire">Hire me →</a>
+      <a class="btn" href={cv.pdf} target="_blank" rel="noopener">Open PDF</a>
     </div>
-
-    <header class="cv-head">
-      <div>
-        <h1>{site.name}</h1>
-        <p class="cv-role">{cv.title}</p>
-      </div>
-      <ul class="cv-contact">
-        <li>{cv.location}</li>
-        <li><a href={site.links.email}>{email}</a></li>
-        <li><a href={site.links.github}>{site.links.github.replace('https://', '')}</a></li>
-        {site.links.linkedin && <li><a href={site.links.linkedin}>{site.links.linkedin.replace(/^https?:\/\/(www\.)?/, '')}</a></li>}
-        <li><a href="/">{siteHost}</a></li>
-      </ul>
-    </header>
-
-    <section class="cv-section">
-      <h2>Summary</h2>
-      <p>{cv.summary}</p>
-      <p class="cv-muted">Open to: {hire.openTo.join(' · ')}. Every system below comes with written decision records ({decisionCount} published at {siteHost}).</p>
-    </section>
-
-    {cv.experience.length > 0 && (
-      <section class="cv-section">
-        <h2>Experience</h2>
-        {cv.experience.map((x) => (
-          <div class="cv-item cv-job">
-            <div class="cv-item-head"><strong>{x.role}, {x.org}</strong><span>{x.from} – {x.to}{x.where && ` · ${x.where}`}</span></div>
-            <ul>{x.points.map((p) => <li>{p}</li>)}</ul>
-          </div>
-        ))}
-      </section>
-    )}
-
-    <section class="cv-section">
-      <h2>Selected systems <a class="cv-more" href="/solutions">(details, diagrams and decisions on the site)</a></h2>
-      {selected.map((s) => (
-        <div class="cv-item cv-sys">
-          <div class="cv-item-head">
-            <strong><a href={`/solutions/${s.id}`}>{s.data.title}</a></strong>
-            <span>{[s.data.status, s.data.private ? 'client work' : undefined].filter(Boolean).join(' · ')}</span>
-          </div>
-          <p class="cv-sys-summary">{s.data.summary}</p>
-          <p class="cv-muted cv-sys-stack">{s.data.stack.map((x) => x.name).join(' · ')}</p>
-        </div>
-      ))}
-    </section>
-
-    <section class="cv-section">
-      <h2>Skills</h2>
-      <dl class="cv-skills">
-        {cv.skills.map((k) => (<><dt>{k.group}</dt><dd>{k.items}</dd></>))}
-      </dl>
-    </section>
-
-    <section class="cv-section cv-focus">
-      <h2>Focus areas</h2>
-      <p>{areas.map((a) => `${a.name} (${a.blurb})`).join(' · ')}</p>
-    </section>
-
-    {cv.education.length > 0 && (
-      <section class="cv-section">
-        <h2>Education</h2>
-        {cv.education.map((e) => (
-          <div class="cv-item-head"><strong>{e.what}</strong><span>{e.where}{e.when && ` · ${e.when}`}</span></div>
-        ))}
-        {cv.learning && <p class="cv-muted" style="margin-top: 8px">Learning: {cv.learning}</p>}
-      </section>
-    )}
+    <a class="cv-sheet" href={cv.pdf} target="_blank" rel="noopener">
+      <img src="/cv-page.webp" width="1242" height="1755" alt={`${site.name}: CV. Open the PDF for the full text.`} />
+    </a>
   </div>
 </Base>
