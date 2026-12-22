@@ -7,7 +7,7 @@ areas: [security]
 system: pqc-inventory
 ---
 
-**Status:** Proposed
+**Status:** Accepted. Built in phase 1 (December 2026). The data model has no field that could hold key material at all.
 
 ## Context
 

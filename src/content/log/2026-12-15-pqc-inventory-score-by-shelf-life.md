@@ -7,7 +7,7 @@ areas: [security, regtech]
 system: pqc-inventory
 ---
 
-**Status:** Proposed
+**Status:** Accepted. Built in phase 1 (December 2026). Refined while building: `weakened` findings never go above `low`, a system can set a `minimum_level`, and a system nobody described gets built-in values (5 years, `partner` exposure) that put a vulnerable finding at `medium`, with every assumed value listed in the report (ADRs 0007 and 0008 in the repo).
 
 ## Context
 

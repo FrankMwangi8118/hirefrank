@@ -7,7 +7,7 @@ areas: [security, devex]
 system: pqc-inventory
 ---
 
-**Status:** Proposed
+**Status:** Accepted. Built in phase 1 (December 2026). One part changed: legacy TLS is probed with the scanner's own ClientHello instead of zcrypto (ADR 0009 in the repo), so the binary has five direct dependencies and no legacy TLS library.
 
 ## Context
 
@@ -19,7 +19,7 @@ The tool also does a lot of network work in parallel (thousands of TLS and SSH p
 
 - Write the scanner in Go and ship one statically linked binary per OS and architecture, with `CGO_ENABLED=0`.
 - Use the standard library wherever it covers the job: `crypto/x509`, `encoding/pem`, `crypto/tls` (which speaks `X25519MLKEM768` from Go 1.24), `crypto/mlkem`, `golang.org/x/crypto/ssh` for SSH key parsing.
-- Use `zcrypto` only for legacy TLS that `crypto/tls` refuses on purpose.
+- ~~Use `zcrypto` only for legacy TLS that `crypto/tls` refuses on purpose.~~ Replaced by a hand-built ClientHello (ADR 0009).
 - Rules and policies are embedded in the binary, and can be overridden by files at runtime.
 
 ## Not picked

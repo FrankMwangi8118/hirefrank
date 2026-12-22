@@ -5,7 +5,7 @@ kind: rfc
 summary: A Go CLI that inventories cryptography across code, files, TLS, SSH and cloud, ranks it by how long it has to stay safe, and writes a CycloneDX CBOM.
 areas: [security, regtech, devex]
 system: pqc-inventory
-open: true
+open: false
 ---
 
 ## Problem
@@ -45,3 +45,17 @@ The full design is on the [project page](/solutions/pqc-inventory). The first de
 - **Vendor answers.** What's the smallest questionnaire that still gets useful answers about HSMs, terminals and SaaS?
 
 Tell me where this breaks.
+
+## Outcome (December 2026)
+
+Phase 1 is built: [source on GitHub](https://github.com/FrankMwangi8118/post-quantum-cryptography-inventory), and the [system page](/solutions/pqc-inventory) describes what it does now. Here's what building it settled:
+
+- **Default `years_to_crqc`.** It ships with 10. Like every built-in value, it's marked as assumed and listed at the top of the report, so nobody mistakes it for a prediction.
+- **Signatures.** They're judged by how long they're trusted. Certificates count as trusted until they expire, a key that could either sign or encrypt uses the longer clock, and `minimum_level` lets a team pin something like a root CA or a code-signing key at `high`.
+- **Regex or parsers.** Regex only, with matches in comments skipped. It's fast, needs no compiler, works on code that doesn't build and keeps the binary free of cgo. Tree-sitter isn't needed yet.
+- **Correlation.** Within one run, the same key is joined by its public-key fingerprint wherever it turns up. Merging several runs is left for the central inventory.
+- **Vendor answers.** Still open.
+- **Name.** It's called `pqc-inventory` now. Plain beat cute.
+
+Building also produced five more decisions (0006 to 0010), listed on the [system page](/solutions/pqc-inventory#decisions-made-while-building).
+

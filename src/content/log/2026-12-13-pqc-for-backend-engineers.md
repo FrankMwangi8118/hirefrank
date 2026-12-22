@@ -141,4 +141,4 @@ For a fintech, the priority list looks roughly like this:
 
 Step 2 is where everyone stalls, because nobody has the list. The open-source tools each cover one slice. [CBOMkit](https://github.com/cbomkit) reads source code, [pqcscan](https://github.com/anvilsecure/pqcscan) probes TLS and SSH, and testssl.sh and ssh-audit cover the rest of the wire. Turning their output into one ranked list is left to you.
 
-So I'm designing [a post-quantum crypto inventory](/solutions/pqc-inventory): one Go binary that scans code, files, TLS, SSH and cloud key stores, ranks each finding by how long the data it protects has to stay secret, and writes a standard CycloneDX CBOM. The [RFC is open](/log/2026-12-15-rfc-halflife). Tell me where it breaks.
+So I built [a post-quantum crypto inventory](/solutions/pqc-inventory): one Go binary that scans code, dependencies, files, TLS and SSH, ranks each finding by how long the data it protects has to stay secret, and writes a standard CycloneDX CBOM. It started as [an RFC](/log/2026-12-15-rfc-pqc-inventory), and the [source is on GitHub](https://github.com/FrankMwangi8118/post-quantum-cryptography-inventory). Tell me where it breaks.
