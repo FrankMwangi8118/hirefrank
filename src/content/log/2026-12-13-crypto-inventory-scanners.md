@@ -44,4 +44,4 @@ One warning: a lot of new "PQC scanner" packages have appeared on PyPI and GitHu
 
 Those need a questionnaire to the vendor, and the answers belong in the same inventory as everything else, marked as reported rather than observed. An inventory that leaves them out looks more complete than it is.
 
-This is the gap [a post-quantum crypto inventory](/solutions/pqc-inventory) is meant to close: several collectors, one ranked inventory, and room for the things only a vendor can answer.
+This is the gap [a post-quantum crypto inventory](/solutions/pqc-inventory) closes: several collectors and one ranked inventory. Room for the things only a vendor can answer comes next.

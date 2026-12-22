@@ -7,7 +7,7 @@ areas: [security, regtech]
 system: pqc-inventory
 ---
 
-**Status:** Proposed
+**Status:** Accepted. Built in phase 1 (December 2026).
 
 ## Context
 

@@ -1,25 +1,26 @@
 ---
 title: Post-quantum crypto inventory
-summary: A cryptographic inventory and post-quantum readiness scanner, written in Go. It finds every place a system uses RSA, elliptic curves or Diffie-Hellman (in code, on disk, on the wire and in the cloud), scores how urgently each one needs replacing, and writes the result as a CycloneDX CBOM.
+summary: A Go CLI that finds every place a system uses RSA, elliptic curves or Diffie-Hellman (in code, dependencies, key and certificate files, and on TLS and SSH endpoints), ranks what to replace first by how long it has to stay safe, and writes a CycloneDX CBOM, an HTML report and a CI exit code.
 areas: [security, regtech, devex]
-status: In design
+status: Early, working
 featured: true
 order: 3.5
+repo: https://github.com/FrankMwangi8118/post-quantum-cryptography-inventory
 overview:
   problem: "A large enough quantum computer will break RSA, ECC and Diffie-Hellman. Traffic recorded today can be decrypted then, and replacing cryptography across a company takes years. Most teams can't even say where their RSA keys are, let alone which ones protect data that has to stay secret for a decade."
-  solution: One static Go binary that scans source code, files, TLS and SSH endpoints and cloud key stores, classifies each finding by what a quantum computer does to it, ranks it by how long the protected data has to stay secret, and outputs a standard inventory (CycloneDX 1.6 CBOM), an HTML report and a CI exit code.
-  today: Designed, not built. The research, the RFC and the first decisions are written down; the CLI is next.
+  solution: One static Go binary that scans source code, dependencies, files and TLS and SSH endpoints, classifies each finding by what a quantum computer does to it, ranks it by how long the protected data has to stay secret, and outputs a CycloneDX 1.6 CBOM, an HTML report, a CSV and an exit code for CI.
+  today: "Phase 1, the CLI, works: five collectors, scoring, a context file and three reports. It's tested on fixtures, local servers, the Go source tree and a real Spring project, but not yet at scale. Cloud collectors and a central inventory are next."
 stack:
-  - name: Go 1.24+
-    why: One static binary per OS, so it runs on a server or in CI with nothing to install. crypto/tls already speaks the X25519MLKEM768 hybrid and crypto/mlkem is in the standard library.
+  - name: Go 1.26
+    why: One static binary per OS, built with CGO_ENABLED=0, so it runs on a server or in CI with nothing to install. crypto/tls and crypto/mlkem handle the post-quantum side natively.
+  - name: Hand-built TLS ClientHello
+    why: Probes each group with a HelloRetryRequest, and old protocols and ciphers that Go's crypto/tls deliberately won't speak, without pulling in a legacy TLS library.
   - name: CycloneDX 1.6 (cyclonedx-go)
-    why: The CBOM format other tools already read. IBM's CBOM model was merged into it, so findings move between tools without a converter.
-  - name: Open Policy Agent (embedded rego)
-    why: The same pattern as Countersign. Rules like "no RSA under 3072" or "external TLS must offer hybrid ML-KEM" are data, evaluated by one generic policy.
-  - name: zcrypto
-    why: For the legacy protocols and ciphers that Go's crypto/tls deliberately refuses to speak, which are exactly the ones an inventory has to find.
-  - name: Postgres
-    why: The central inventory from phase 2. Relationships live in a table and are walked with recursive CTEs, and the ingest queue is a table with SKIP LOCKED, as in 360view.
+    why: The CBOM format other tools already read, tested against the official schema.
+  - name: cobra, yaml.v3, x/crypto, go-pkcs12
+    why: The CLI, the context file and rules, SSH key parsing, and PKCS#12 keystores. Nothing else.
+  - name: Open Policy Agent and Postgres (next)
+    why: Planned for phase 2, with policies as data like Countersign, and a central inventory with a SKIP LOCKED ingest queue like 360view.
 ---
 
 ## Why now
@@ -34,184 +35,178 @@ Three things make that a problem today rather than in ten years:
 
 Every one of those plans starts with the same step: **find out where your cryptography is.** That is what this scanner does.
 
-## One scan, end to end
-
-A payments company wants to know where it stands. On a build server, someone runs:
+## What it does
 
 ```bash
 pqc-inventory scan \
   --code ./services \
-  --files /etc/ssl /etc/nginx \
+  --files /etc/ssl --files /etc/nginx \
   --tls @endpoints.txt \
   --ssh @hosts.txt \
   --context context.yaml \
-  --out ./pqc-report
+  --fail-on high
 ```
 
-`context.yaml` is where people add what scanners can't see: who owns each system, how long its data must stay secret, and whether it faces the internet.
+Each scan prints a table in the terminal and writes three files to `pqc-report/` (or wherever `--out` points):
+
+| File | For |
+|---|---|
+| `report.html` | People: counts by level, what to do, totals per owner, and every finding with its reason and fix, plus search and filters |
+| `findings.csv` | Spreadsheets: one row per finding |
+| `cbom.json` | Other tools: a CycloneDX 1.6 CBOM, tested against the official schema |
+
+![The HTML report from the sample project: 163 findings, 81 of them quantum-vulnerable, grouped into what to do and by owner](/pqc-inventory/report.png)
+
+That's the report for the [sample project in the repo](https://github.com/FrankMwangi8118/post-quantum-cryptography-inventory/tree/main/examples): 163 findings, 81 of them using cryptography a quantum computer could break. The HTML is one file that makes no network requests, so it can be emailed or archived. It opens in the browser when a scan runs from a desktop terminal, and never in CI or over SSH.
+
+**Exit codes:** `0` means done, `1` means a finding reached `--fail-on`, and `2` means the scan failed or was incomplete. That way CI can tell "found something" apart from "didn't work".
+
+## What it looks at
+
+| Collector | Looks at | Finds |
+|---|---|---|
+| **Code** | Go, Java, Kotlin, Python, JS/TS, C#, C, C++, PHP, Ruby, SQL; nginx, Apache, `sshd_config`, shell, Dockerfile, YAML | Crypto calls, JWT algorithms, cipher strings, and code that assumes 40-character hashes |
+| **Dependencies** | `go.mod`, `pom.xml`, `build.gradle`, `package.json`, `requirements.txt`, `pyproject.toml` | Crypto libraries, flagged `low` when the version is too old for ML-KEM |
+| **Files** | Any folder, recognized by content rather than file name | PEM and DER certificates, CSRs, keys and DH parameters (also indented in YAML or escaped in JSON), SSH keys, `authorized_keys`, `known_hosts`, PKCS#12, Java keystores |
+| **TLS** | `host[:port]` | The key exchange a modern client gets, post-quantum support, SSL 3.0 to TLS 1.3, weak ciphers still accepted, the certificate chain |
+| **SSH** | `host[:port]` | Key exchange and cipher a current OpenSSH client would get, host key types, old methods still accepted |
+
+A finding is **one cryptographic fact at one location**. A TLS endpoint gives several: its key exchange, its certificate and each cipher, each with its own status and score. IDs come from what was found and where, so they stay the same between runs and a fixed finding really disappears.
+
+The same key has the same fingerprint (SHA-256 of the public key) wherever it turns up, including inside an SSH key or a keystore. The CBOM joins those sightings into one component.
+
+### Code rules are data
+
+Code is searched with regular expressions. That's fast, needs no compiler and works on code that doesn't build, but it can't follow variables or tell dead code from live code. Matches in comments are skipped. Rules, languages and the library list are YAML, and `--rules` adds your own or switches built-in ones off:
+
+```yaml
+languages:
+  rust: { extensions: [.rs], comments: ["//"] }
+
+rules:
+  - id: rust-rsa
+    languages: [rust]
+    pattern: 'RsaPrivateKey::new\([^,\n]+,\s*(\d{3,5})'
+    algorithm: RSA
+    parameter_group: 1        # capture group holding the key size
+    what: key generation
+
+  - { id: go-hash, disabled: true }
+```
+
+One built-in rule comes straight from [Git's move to SHA-256](/log/2026-12-13-git-sha256-rehearsal): code that assumes a 40-character hash breaks when a repository moves to SHA-256.
+
+## Probing like a client
+
+**TLS.** To test a group, the scanner sends its own TLS 1.3 ClientHello offering only that group and no key share. A server that supports it has to answer with a HelloRetryRequest naming it, so each question takes one round trip and no cryptography. A "no" for `X25519MLKEM768` is confirmed with a real handshake. Old protocol versions and ciphers are tested with the scanner's own ClientHello too, instead of a legacy TLS library. Expect about 20 short connections per endpoint, which will show up in the server's logs. Certificates are recorded, not verified. STARTTLS isn't supported yet.
+
+**SSH.** An SSH server lists everything it supports in its first message, before anyone logs in. The scanner sends its banner (`SSH-2.0-pqc-inventory_<version>`, so it can be recognized in logs), reads that message and disconnects: one connection per server. RSA host key sizes aren't known, because the key itself is only sent later in the handshake.
+
+Only single hosts can be given; address ranges and wildcards are refused. Rate and concurrency limits (20 new probes a second, 16 in flight by default) can be lowered but not turned off. TLS has no safe place to label a probe, because the SNI has to carry the server's own hostname, so scans should run from addresses the server's owners know about.
+
+## How a finding is scored
+
+Each finding gets a quantum status:
+
+| Status | Meaning | Examples |
+|---|---|---|
+| `vulnerable` | Broken by Shor's algorithm | RSA, ECDSA, ECDH, Ed25519, X25519, DH, DSA |
+| `weakened` | Reduced strength, fixed by a larger size | AES-128, SHA-224, SHA-1 outside signatures |
+| `resistant` | Classical, and stays strong | AES-256, ChaCha20, SHA-256, SHA-3, HMAC-SHA-256 |
+| `pq-safe` | Post-quantum or hybrid | ML-KEM, ML-DSA, SLH-DSA, X25519MLKEM768 |
+| `unknown` | Can't be judged from what was seen | AES with no key size |
+
+Names are matched without case or punctuation, and OIDs are read straight from DER, so `RS256`, `SHA256withRSA` and `1.2.840.113549.1.1.11` are the same entry. ML-DSA, SLH-DSA and ML-KEM are recognized even where Go's `crypto/x509` can't parse the key.
+
+**Broken today, whatever the score (`critical`):** MD5 and SHA-1 signatures; DES, 3DES and RC4; RSA, DSA or DH under 2048 bits; SSL, TLS 1.0 and 1.1, and SSH 1; and unencrypted private keys inside a Git working tree or readable by everyone.
+
+Everything else is ranked by Mosca's inequality turned into a number:
+
+```text
+urgency = min(1, (years it must stay safe + years to migrate) / years to a quantum computer)
+score   = 100 × weight × urgency × exposure
+
+weight   = 1.0 vulnerable | 0.3 weakened
+exposure = 1.0 internet   | 0.7 partner  | 0.4 internal
+```
+
+Encryption and key exchange are judged by how long the data must stay **secret**, because traffic recorded today can be decrypted later. Signatures are judged by how long they're **trusted**, and certificates are trusted until they expire unless the context file says otherwise. A key that could do either uses the longer of the two.
+
+Scores of 60 and up are `high`, 30 to 59 `medium`, and under 30 `low`. `weakened` never goes above `low`, `resistant` and `pq-safe` are `info`, and findings in test code drop one level.
+
+| System | Secret for | Migration | Exposure | Score |
+|---|---|---|---|---|
+| Payments API | 7 years | 3 years | internet | **100, high** |
+| Internal metrics | 1 year | 3 years | internal | **16, low** |
+
+### The context file
+
+The context file supplies what a scanner can't see. The first matching system wins.
 
 ```yaml
 systems:
   - match: { host: "payments-api.*" }
     owner: team-payments
-    data_shelf_life_years: 7      # transaction and KYC records
+    data_shelf_life_years: 7
     exposure: internet
-  - match: { path: "services/internal-metrics/**" }
-    owner: team-platform
-    data_shelf_life_years: 1
+
+  - match: { path: "pki/root-ca/**" }
+    owner: team-security
+    trust_lifetime_years: 20
     exposure: internal
+    minimum_level: high
+
 defaults:
-  migration_years: 3              # how long a fix takes here
-  years_to_crqc: 10               # planning assumption, not a prediction
+  migration_years: 3
+  years_to_crqc: 10      # a planning assumption, not a prediction
 ```
 
-A few minutes later it writes `cbom.json`, `findings.csv` and `report.html`, prints a summary and exits non-zero if anything crosses the threshold set with `--fail-on`. One finding looks like this:
+A system nobody described gets built-in values (5 years secret, 5 years trusted, `partner` exposure), which puts a vulnerable finding at **medium**: worth asking about, not worth panicking over. Every assumed value is listed in the report. Misspelled keys stop the scan, and a system that matches nothing gives a warning.
 
-```text
-payments-api.example.com:443                          risk: HIGH (100)
-  protocol     TLS 1.3
-  key exchange X25519 (classical)        quantum: vulnerable  (harvest-now risk)
-  PQ hybrid    X25519MLKEM768 not offered
-  certificate  RSA-2048, sha256WithRSA   quantum: vulnerable  expires 2027-03-02
-  cipher       TLS_AES_128_GCM_SHA256    quantum: weakened
-  fix          upgrade the TLS stack (OpenSSL 3.5+, Go 1.24+, nginx built on them)
-               and enable X25519MLKEM768; move to AES-256 suites
-```
+Public root certificates in the usual trust-store folders are counted per algorithm rather than listed one by one, and never go above `low` unless they're broken today. `minimum_level` lets a team say "this system is never less than high", for a root CA, say.
 
-## What it looks at
+## Decisions made while building
 
-No single method finds everything, so the scanner runs several collectors and merges their findings.
+The five decisions from the design held, and building surfaced five more:
 
-| Collector | Looks at | Finds |
-|---|---|---|
-| **Code** | Source in Go, Java, Kotlin, Python, JS/TS, C#, C/C++, PHP, Ruby, plus config | Key generation, signing, key agreement and hashing calls; JWT algorithms like `RS256`; cipher strings in nginx and Apache config |
-| **Dependencies** | `go.mod`, `pom.xml`, `package.json`, `requirements.txt`, lockfiles | Which crypto libraries are in use, and old versions that can't do ML-KEM |
-| **Files** | Servers, container images, repos | PEM and DER certificates, private and public keys, SSH keys, `authorized_keys`, `known_hosts`, PKCS#12 and Java keystores |
-| **TLS** | Hosts and ports | Protocol versions, the key-exchange group a modern client gets, whether hybrid ML-KEM is offered, the certificate chain, cipher suites |
-| **SSH** | Hosts and ports | Key-exchange methods, host key types and ciphers the server offers |
-| **Cloud** (phase 2) | AWS KMS, Azure Key Vault, GCP KMS, Vault, Kubernetes secrets, cloud certificate managers | Stored key types and sizes, TLS policies on load balancers |
+| ADR | Decision |
+|---|---|
+| [0001](/log/2026-12-15-pqc-inventory-go-single-binary) | One static Go binary, no cgo |
+| [0002](/log/2026-12-15-pqc-inventory-cyclonedx-cbom) | Output is a CycloneDX 1.6 CBOM, not a custom format |
+| [0003](/log/2026-12-15-pqc-inventory-fingerprints-not-keys) | Record public-key fingerprints, never key material |
+| [0004](/log/2026-12-15-pqc-inventory-score-by-shelf-life) | Rank by how long something must stay safe, not by algorithm alone |
+| [0005](/log/2026-12-15-pqc-inventory-probe-like-a-client) | Test TLS groups one at a time with a HelloRetryRequest; read SSH's KEXINIT and disconnect |
+| 0006 | One finding per cryptographic fact |
+| 0007 | Cap `weakened` at `low`, allow a minimum level per system, group public trust stores |
+| 0008 | Undescribed systems score `medium`, and assumed values are listed |
+| 0009 | Probe old TLS versions and ciphers with our own ClientHello instead of zcrypto |
+| 0010 | Build releases with the Makefile, not goreleaser |
 
-### Code rules are data
+## Safety rules
 
-Rules live in YAML, so adding a language or a library doesn't need a release:
+The output is a map of a system's weak points, so every collector follows these:
 
-```yaml
-- id: java-rsa-keygen
-  languages: [java, kotlin]
-  pattern: 'KeyPairGenerator\.getInstance\(\s*"RSA"'
-  algorithm: RSA
-  primitive: pke
-  key_size_from: 'initialize\(\s*(\d{3,5})'     # same line or the next few
+- **No private key material in output, logs or errors.** Keys are identified by the SHA-256 fingerprint of their public key, and the data model has no field that could hold key material.
+- **Only listed targets are probed**, with rate and concurrency limits that can't be turned off.
+- **Read-only.** Probes never authenticate.
+- **No other network calls.** No telemetry, no update checks.
+- **Reports are readable only by the user who ran the scan.**
 
-- id: node-ecdh
-  languages: [javascript, typescript]
-  pattern: 'crypto\.createECDH\(\s*[''"](\w+)'
-  algorithm: ECDH
-  primitive: key-agree
-  parameter_from: 1                              # the curve name
+## What it can't see yet
 
-- id: sha1-length-assumption
-  languages: [any]
-  pattern: '\[0-9a-f\]\{40\}|len\(\w*(sha|hash)\w*\)\s*==\s*40|CHAR\(40\)'
-  algorithm: SHA-1
-  primitive: hash
-  note: Assumes 40-character Git object IDs. SHA-256 repositories use 64.
-```
+HSM firmware, smart cards, IoT and OT devices, payment terminals and SaaS providers can't be scanned. They need a vendor questionnaire, which is on the roadmap. Cloud key stores aren't covered yet either. Code scanning is pattern-based, so it finds the call, not the data flowing through it.
 
-The last rule comes straight from [Git's own move to SHA-256](/log/2026-12-13-git-sha256-rehearsal): hard-coded hash lengths are exactly what breaks when an algorithm changes.
+## Where it goes next
 
-Findings in `test/`, `tests/`, `*_test.go`, `*.spec.ts`, `fixtures/` and `examples/` are tagged `context: test` and dropped one risk level. They still appear in the inventory, because test keys have a habit of reaching production.
+Phase 1, the CLI, is done and tested on fixtures, local TLS and SSH servers, the Go source tree and one real Spring project, but not yet at scale.
 
-## Probing like a client
+1. **Cloud collectors:** AWS KMS and ACM, Azure Key Vault, GCP KMS, HashiCorp Vault, Kubernetes secrets, load balancer TLS policies.
+2. **Central inventory:** `pqc-inventory serve` with Postgres, ingest from CLI runs, owners from a CMDB, a dashboard and tickets to owners.
+3. **Policy and gates:** embedded OPA rules with deadlines, and a CI gate that blocks new vulnerable code.
+4. **Vendor answers:** a short questionnaire whose answers land in the same inventory, marked as reported rather than observed.
 
-Network scanning has to answer one question precisely: **would a modern client get a post-quantum key exchange from this server?**
+The architecture those phases build towards:
 
-**TLS.** The scanner sends its own ClientHello that lists only one group, `X25519MLKEM768` (code point `0x11EC`), in `supported_groups`, with an empty `key_share`. Under TLS 1.3 rules, a server that supports the group must answer with a HelloRetryRequest naming it. One that doesn't sends a `handshake_failure` alert. That gives a clean yes or no without completing a handshake or generating a 1,216-byte key share. The same probe, repeated with `SecP256r1MLKEM768` (`0x11EB`), `SecP384r1MLKEM1024` (`0x11ED`) and the classical groups, shows what each server accepts. A second probe offers the groups the way Chrome does, to see which one a real browser ends up with.
-
-The certificate chain, protocol versions and cipher suites come from ordinary handshakes. Go's `crypto/tls` handles TLS 1.2 and 1.3; zcrypto handles TLS 1.0, 1.1 and the old ciphers that `crypto/tls` refuses.
-
-**SSH.** Right after the version banners, before any authentication, an SSH server sends a `KEXINIT` message listing every key-exchange method, host key type and cipher it supports. The scanner reads that one packet and hangs up. `mlkem768x25519-sha256` is post-quantum (OpenSSH has made it the default since 10.0). `sntrup761x25519-sha512` is a hybrid too, but uses NTRU Prime rather than a NIST algorithm. `curve25519-sha256`, `ecdh-sha2-*` and `diffie-hellman-group*` are classical.
-
-Network probes are rate-limited, only go to targets listed explicitly, and identify themselves in the TLS SNI and the SSH banner, so whoever watches the network can tell what they are.
-
-## How a finding is scored
-
-Each finding gets two independent labels.
-
-**What a quantum computer does to it:**
-
-| Status | Meaning | Examples |
-|---|---|---|
-| `vulnerable` | Broken by Shor's algorithm | RSA, ECDSA, ECDH, EdDSA, X25519, DH, DSA |
-| `weakened` | Security roughly halved by Grover's algorithm; larger keys fix it | AES-128 |
-| `resistant` | Classical primitive that stays strong | AES-256, ChaCha20, SHA-256 and up, SHA-3, HMAC |
-| `pq-safe` | Post-quantum or hybrid | ML-KEM, ML-DSA, SLH-DSA, FN-DSA, LMS, XMSS, X25519MLKEM768 |
-
-**Classical problems, which skip the queue:** MD5, SHA-1 signatures, DES, 3DES, RC4, RSA under 2048 bits, TLS 1.0 and 1.1, `ssh-rsa` (SHA-1) host key signatures, and any private key sitting unencrypted in a repository. These are rated `critical`, because they're exploitable now without any quantum computer.
-
-Everything else is ranked by **how long the thing has to stay safe**, Mosca's inequality turned into a number:
-
-```text
-urgency  = min(1, (shelf_life + migration_years) / years_to_crqc)
-exposure = 1.0 internet | 0.7 partner | 0.4 internal
-score    = 100 × quantum_weight × urgency × exposure
-
-quantum_weight = 1.0 vulnerable | 0.3 weakened | 0 resistant or pq-safe
-```
-
-The **shelf life** depends on what the cryptography protects:
-
-- **Key exchange and encryption** protect confidentiality, so the clock is how long the data must stay secret. That's the harvest-now risk.
-- **Signatures** protect authenticity, so the clock is how long the signature is trusted: a root CA's validity, or how long a device will verify firmware signed with that key. A forged signature only matters while something still accepts it.
-
-Scores map to levels: 60 and up is `high`, 30 to 59 is `medium`, under 30 is `low`, and anything not vulnerable is `info`.
-
-Two worked examples with the defaults above:
-
-- The payments API's key exchange: data kept for 7 years, migration takes 3, planning assumption 10 years. Urgency is 1.0, exposure is internet (1.0), score **100 → high**.
-- An internal metrics service with ECDHE: logs kept for a year. Urgency is 0.4, exposure 0.4, score **16 → low**.
-
-Both use the same algorithm, but the scores are far apart. That difference is the point of the exercise.
-
-## The inventory is a CBOM
-
-The output follows [CycloneDX 1.6](https://cyclonedx.org/capabilities/cbom/). Each algorithm is one component. Certificates, keys and protocols are components that point at it, and every place it was seen is an occurrence.
-
-```json
-{
-  "type": "cryptographic-asset",
-  "bom-ref": "algo/rsa-2048",
-  "name": "RSA-2048",
-  "cryptoProperties": {
-    "assetType": "algorithm",
-    "algorithmProperties": {
-      "primitive": "pke",
-      "parameterSetIdentifier": "2048",
-      "cryptoFunctions": ["keygen", "encrypt", "sign"],
-      "classicalSecurityLevel": 112,
-      "nistQuantumSecurityLevel": 0
-    },
-    "oid": "1.2.840.113549.1.1.1"
-  },
-  "evidence": {
-    "occurrences": [
-      { "location": "services/payouts/src/main/java/.../Signer.java", "line": 41 },
-      { "location": "payments-api.example.com:443" }
-    ]
-  },
-  "properties": [
-    { "name": "pqc-inventory:quantum", "value": "vulnerable" },
-    { "name": "pqc-inventory:risk", "value": "high" },
-    { "name": "pqc-inventory:score", "value": "100" }
-  ]
-}
-```
-
-Using the standard format means the inventory can be opened in any tool that reads CycloneDX, CBOMkit's viewer included, and can be adjusted to the minimum CBOM elements that EO 14412 asks CISA and NIST to publish.
-
-## Architecture
-
-The CLI is phase 1. The same scanners later become collectors that feed a central inventory.
 
 ```mermaid
 flowchart TB
@@ -283,53 +278,28 @@ rules:
 
 The last rule turns the inventory into a gate. Existing RSA usage becomes a backlog, but new usage can't be merged.
 
-## The tool is a target too
-
-An inventory like this is a map of every weak point in a company, so it's built to be dull to attack:
-
-- **Fingerprints, never keys.** A private key found on disk is recorded as its type, size, path and public-key fingerprint. The key material itself is never read into the report or sent anywhere.
-- **Read-only everywhere.** Cloud collectors use list and describe permissions only, and network probes never authenticate.
-- **Local by default.** The CLI writes to a folder and calls nothing outside. The central service, in phase 2, keeps the inventory encrypted at rest, behind role-based access, with an audit log of who looked at what.
-- **Only listed targets.** Nothing is discovered by sweeping IP ranges unless someone asks for it explicitly.
-
-## What it can't see
-
-Some things no scanner reaches: HSM firmware, smart cards, IoT and OT devices, payment terminals, and SaaS providers. For those, the scanner imports answers from a vendor questionnaire ("which key exchange do you use, and when will you ship ML-KEM?") into the same inventory. That way they're listed alongside everything else, marked `source: vendor`, and visible as unknowns rather than quietly missing.
-
-## Roadmap
-
-1. **CLI (next).** Code, dependency, file, TLS and SSH scanners. Classifier, scoring, CBOM, HTML and CSV report, CI exit codes. Tested against local servers on OpenSSL 3.0 and 3.5 and OpenSSH 9 and 10.
-2. **Central inventory.** `pqc-inventory serve` with Postgres, ingest from CLI runs, correlation, owners from context files or a CMDB, a dashboard, and tickets to owners.
-3. **Continuous.** A lightweight agent for hosts, cloud collectors, embedded OPA policies with deadlines, and trend tracking.
-4. **Remediation helpers.** Config snippets for enabling hybrid TLS in nginx, HAProxy, Go, Java and Node, and certificate rotation plans.
-
 ## Code layout
 
 ```text
-pqc-inventory/
-├── cmd/pqc-inventory/          # CLI: scan, report, serve (phase 2)
-├── internal/
-│   ├── model/             # Finding, Asset, Algorithm
-│   ├── classify/          # algorithm → quantum status, classical flags
-│   ├── score/             # Mosca urgency, exposure, levels
-│   ├── scanner/
-│   │   ├── code/          # YAML rules, walker, test-context detection
-│   │   ├── deps/
-│   │   ├── files/         # PEM, DER, SSH, PKCS#12, JKS
-│   │   ├── tls/           # ClientHello probes, chain, versions
-│   │   └── ssh/           # banner + KEXINIT
-│   ├── cbom/              # CycloneDX 1.6 writer
-│   ├── policy/            # embedded rego
-│   └── report/            # HTML, CSV
-├── rules/                 # code rules (YAML)
-└── policies/              # rego + default rule sets
+cmd/pqc-inventory/    CLI
+internal/model/       findings, algorithms, risk levels
+internal/classify/    algorithm table, OID parsing, flags, advice
+internal/ruleset/     loads rules, languages and libraries
+internal/score/       context file, matching, scoring
+internal/material/    describes keys and certificates
+internal/report/      terminal table, HTML and CSV
+internal/cbom/        CycloneDX CBOM
+internal/scanner/     collector interface, runner, one package per collector
+rules/                built-in rules (YAML)
+examples/             sample report and context file
+testdata/             sample project and throwaway keys, made by go generate
 ```
 
-Every collector implements one interface, so new ones plug in without touching the rest:
+Every collector implements one interface:
 
 ```go
 type Scanner interface {
     Name() string
-    Scan(ctx context.Context, target Target) ([]model.Finding, error)
+    Scan(ctx context.Context, target model.Target) ([]model.Finding, error)
 }
 ```
